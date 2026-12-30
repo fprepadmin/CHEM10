@@ -32,7 +32,13 @@ interface AuthContextType {
   isStudent: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | null>(null);
+// Preserve AuthContext reference across Vite HMR updates to prevent "useAuth must be used within an AuthProvider"
+const globalForAuth = globalThis as unknown as {
+  __CHEM10_AUTH_CONTEXT__?: React.Context<AuthContextType | null>;
+};
+const AuthContext =
+  globalForAuth.__CHEM10_AUTH_CONTEXT__ ??
+  (globalForAuth.__CHEM10_AUTH_CONTEXT__ = createContext<AuthContextType | null>(null));
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [firebaseUser, setFirebaseUser] = useState<any>(null);
@@ -56,7 +62,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem('chem10_student_session');
         try {
           const userDocRef = doc(db, 'users', fbUser.uid);
-          const docSnap = await getDoc(userDocRef);
+          // Retry once on cold-start transient Firestore error so teacher role is never lost
+          let docSnap;
+          try {
+            docSnap = await getDoc(userDocRef);
+          } catch (firstErr) {
+            await new Promise(r => setTimeout(r, 400));
+            docSnap = await getDoc(userDocRef);
+          }
 
           let userRole: UserRole = 'student';
           if (checkIsAdminEmail(fbUser.email)) {
@@ -70,28 +83,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           let studentMshs = docSnap.exists() ? (docSnap.data()?.mshs || '') : '';
           
           if (userRole === 'student' && fbUser.email) {
-            try {
-              const detectedClass = await classService.findClassForStudentEmail(fbUser.email);
-              if (detectedClass) {
-                matchedClass = detectedClass;
-              } else if (docSnap.exists() && docSnap.data()?.classId) {
-                matchedClass = docSnap.data().classId;
-              }
-            } catch {
-              matchedClass = docSnap.exists() ? (docSnap.data()?.classId || '') : '';
+            const [detectedClassResult, preDocResult] = await Promise.allSettled([
+              classService.findClassForStudentEmail(fbUser.email),
+              !studentMshs
+                ? getDoc(doc(db, 'users', `student_${fbUser.email.toLowerCase().replace(/[@.]/g, '_')}`))
+                : Promise.resolve(null)
+            ]);
+
+            if (detectedClassResult.status === 'fulfilled' && detectedClassResult.value) {
+              matchedClass = detectedClassResult.value;
+            } else if (docSnap.exists() && docSnap.data()?.classId) {
+              matchedClass = docSnap.data().classId;
             }
 
-            // Check if teacher pre-created student profile with MSHS
-            if (!studentMshs) {
-              try {
-                const preDocRef = doc(db, 'users', `student_${fbUser.email.toLowerCase().replace(/[@.]/g, '_')}`);
-                const preDocSnap = await getDoc(preDocRef);
-                if (preDocSnap.exists() && preDocSnap.data()?.mshs) {
-                  studentMshs = preDocSnap.data()?.mshs;
-                }
-              } catch (e) {
-                console.warn("Could not fetch pre-created student MSHS:", e);
-              }
+            if (preDocResult.status === 'fulfilled' && preDocResult.value && preDocResult.value.exists() && preDocResult.value.data()?.mshs) {
+              studentMshs = preDocResult.value.data().mshs;
             }
           } else if (docSnap.exists() && docSnap.data()?.classId) {
             matchedClass = docSnap.data().classId;
@@ -103,6 +109,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             defaultName = fbUser.displayName || 'Nguyễn Tuyền Muội';
           } else if (emailLower === 'phuonglv9@fpt.edu.vn') {
             defaultName = fbUser.displayName || 'Lê Văn Phương';
+          } else if (emailLower === 'nguyenht22@fpt.edu.vn') {
+            defaultName = fbUser.displayName || 'Cô Nguyên';
           } else if (emailLower === 'thongtnmfct31178@gmail.com') {
             defaultName = fbUser.displayName || 'Trần Ngọc Minh Thông';
           }
@@ -121,28 +129,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             lastLoginAt: new Date().toISOString()
           };
 
-          await setDoc(userDocRef, {
+          // Unblock UI immediately before background profile metadata sync
+          setUser(profileData);
+
+          // Non-blocking background sync of lastLoginAt (prevents cold-start stalls & write-error role downgrades)
+          setDoc(userDocRef, {
             ...profileData,
             hasLoggedIn: true,
             lastLoginAt: serverTimestamp(),
             updatedAt: serverTimestamp()
-          }, { merge: true });
+          }, { merge: true }).catch((syncErr) => {
+            console.warn("Background user profile sync warning:", syncErr);
+          });
 
-          // Also sync placeholder student doc if existing
-          if (fbUser.email) {
-            try {
-              const preDocRef = doc(db, 'users', `student_${fbUser.email.toLowerCase().replace(/[@.]/g, '_')}`);
-              await setDoc(preDocRef, {
-                hasLoggedIn: true,
-                realUid: fbUser.uid,
-                classId: matchedClass,
-                displayName: defaultName,
-                lastLoginAt: serverTimestamp()
-              }, { merge: true });
-            } catch {}
+          // Only sync placeholder student doc for students
+          if (userRole === 'student' && fbUser.email) {
+            const preDocRef = doc(db, 'users', `student_${fbUser.email.toLowerCase().replace(/[@.]/g, '_')}`);
+            setDoc(preDocRef, {
+              hasLoggedIn: true,
+              realUid: fbUser.uid,
+              classId: matchedClass,
+              displayName: defaultName,
+              lastLoginAt: serverTimestamp()
+            }, { merge: true }).catch(() => {});
           }
-
-          setUser(profileData);
         } catch (err) {
           console.error("Error fetching user profile:", err);
           const fallbackRole: UserRole = checkIsAdminEmail(fbUser.email) ? 'admin' : 'student';
@@ -152,6 +162,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             defaultName = 'Nguyễn Tuyền Muội';
           } else if (emailLower === 'phuonglv9@fpt.edu.vn') {
             defaultName = 'Lê Văn Phương';
+          } else if (emailLower === 'nguyenht22@fpt.edu.vn') {
+            defaultName = 'Cô Nguyên';
           } else if (emailLower === 'thongtnmfct31178@gmail.com') {
             defaultName = 'Trần Ngọc Minh Thông';
           }

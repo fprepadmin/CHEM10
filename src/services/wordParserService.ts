@@ -1430,16 +1430,36 @@ export async function parseDocxFile(
 
     } else if (shortAnsMatch) {
       // -----------------------------------------------------------------------
-      // DẠNG 3: SHORT ANSWER (TRẢ LỜI NGẮN CÓ DÒNG "ĐÁP ÁN:")
+      // DẠNG 3 / DẠNG 4: ĐIỀN KHUYẾT (FILL_IN_BLANK) HOẶC TRẢ LỜI NGẮN (SHORT_ANSWER)
       // -----------------------------------------------------------------------
-      questionType = 'short_answer';
-
       const extractedAnswer = stripHtml(shortAnsMatch[1]).trim();
-      correctAnswer = extractedAnswer;
       answerSource = 'INLINE_TEXT';
 
       // Xóa dòng "Đáp án: ..." khỏi nội dung câu hỏi
       contentPlain = contentPlain.replace(shortAnswerRegex, '').trim();
+
+      // Nhận diện Điền khuyết nếu có dấu chỗ trống (___, [___], ...., {{1}}) hoặc nhãn [ĐIỀN KHUYẾT] / [DK]
+      const hasBlankMarker = /(?:\[_{2,}\]|\[…+\]|\[\.{3,}\]|\{\{\d*\}\}|_{3,}|\.{4,}|…{2,})/.test(contentPlain);
+      const hasFillTag = /\[(?:ĐIỀN\s*KHUYẾT|DIEN\s*KHUYET|DK|FILL)\]/i.test(contentPlain);
+
+      if (hasBlankMarker || hasFillTag) {
+        questionType = 'fill_in_blank';
+        contentPlain = contentPlain.replace(/\[(?:ĐIỀN\s*KHUYẾT|DIEN\s*KHUYET|DK|FILL)\]\s*/gi, '').trim();
+
+        // Tách nhiều đáp án chỗ trống theo dấu ";" (ví dụ: "Đáp án: proton; neutron" hoặc "(1) proton; (2) neutron")
+        if (extractedAnswer.includes(';')) {
+          const parts = extractedAnswer
+            .split(';')
+            .map(s => s.replace(/^\(?\d+\)?[\.\:\-\)]\s*/, '').trim())
+            .filter(Boolean);
+          correctAnswer = parts.length > 1 ? parts : (parts[0] || extractedAnswer);
+        } else {
+          correctAnswer = extractedAnswer;
+        }
+      } else {
+        questionType = 'short_answer';
+        correctAnswer = extractedAnswer;
+      }
 
     } else {
       // -----------------------------------------------------------------------
@@ -1518,6 +1538,14 @@ export async function parseDocxFile(
       if (options.length < 2) {
         validationStatus = 'NEEDS_REVIEW';
         warningMessage = ' Chưa nhận diện đủ các mệnh đề a, b, c, d của câu Đúng/Sai.';
+      }
+    } else if (questionType === 'fill_in_blank') {
+      const hasAns = Array.isArray(correctAnswer)
+        ? correctAnswer.some(a => String(a || '').trim() !== '')
+        : Boolean(String(correctAnswer || '').trim());
+      if (!hasAns) {
+        validationStatus = 'NEEDS_REVIEW';
+        warningMessage = ' Chưa xác định được đáp án cho câu hỏi điền khuyết. Vui lòng kiểm tra dòng "Đáp án:" trong file Word.';
       }
     } else if (questionType === 'short_answer') {
       if (!correctAnswer) {

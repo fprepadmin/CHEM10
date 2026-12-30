@@ -76,12 +76,12 @@ export const ExamManagerView: React.FC<ExamManagerViewProps> = ({ onNavigate, on
   const loadData = async () => {
     setLoading(true);
     try {
-      const [sList, qList] = await Promise.all([
+      const results = await Promise.allSettled([
         questionSetService.getSets(),
         questionService.getQuestions()
       ]);
-      setSets(sList);
-      setAllQuestions(qList);
+      setSets(results[0].status === 'fulfilled' ? results[0].value : []);
+      setAllQuestions(results[1].status === 'fulfilled' ? results[1].value : []);
     } catch (e) {
       console.error("Error loading exams / sets:", e);
     } finally {
@@ -142,11 +142,15 @@ export const ExamManagerView: React.FC<ExamManagerViewProps> = ({ onNavigate, on
     if (!editingSet || !editTitle.trim()) return;
     setIsSavingEdit(true);
     try {
+      const trimmedTitle = editTitle.trim();
+      const trimmedDesc = editDesc.trim();
       await questionSetService.updateSet(editingSet.id, {
-        title: editTitle.trim(),
-        description: editDesc.trim(),
+        title: trimmedTitle,
+        description: trimmedDesc,
         durationMinutes: editDuration
       });
+      // Immediately update local UI state so rename reflects at 0ms
+      setSets(prev => prev.map(s => s.id === editingSet.id ? { ...s, title: trimmedTitle, description: trimmedDesc, durationMinutes: editDuration } : s));
       showToast("Đã cập nhật thông tin đề thi thành công!");
       setEditingSet(null);
       loadData();
@@ -263,7 +267,7 @@ export const ExamManagerView: React.FC<ExamManagerViewProps> = ({ onNavigate, on
             <>
               <button
                 onClick={() => onNavigate('json_import', { mode: 'exam' })}
-                className="px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold rounded-full text-xs shadow-md shadow-indigo-600/20 uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer hover:scale-[1.02]"
+                className="px-4 py-2.5 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-bold rounded-full text-xs shadow-sm uppercase tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <FileCode className="w-4 h-4 text-cyan-200" />
                 <span>Nạp Đề từ JSON</span>

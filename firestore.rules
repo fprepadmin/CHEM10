@@ -7,10 +7,15 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.email.lower() == 'thongtnmfct31178@gmail.com' ||
-        request.auth.token.email.lower() == 'muoint@fpt.edu.vn'
-      );
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'thongtnmfct31178@gmail.com',
+          'muoint@fpt.edu.vn',
+          'phuonglv9@fpt.edu.vn',
+          'nguyenht22@fpt.edu.vn'
+        ];
     }
     
     function isTeacher() {

@@ -12,6 +12,7 @@ import {
   Heart
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { TetDecorations } from './TetDecorations';
 
 export const LoginView: React.FC = () => {
   const { loginWithGoogle } = useAuth();
@@ -35,35 +36,36 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] ambient-glow text-slate-800 flex flex-col justify-between font-sans selection:bg-cyan-500 selection:text-white relative overflow-hidden">
-      {/* Decorative ambient glowing orbs */}
-      <div className="absolute top-1/4 left-10 w-96 h-96 bg-cyan-400/10 rounded-full blur-3xl pointer-events-none -z-10 animate-float-slow" />
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-indigo-400/10 rounded-full blur-3xl pointer-events-none -z-10" />
+    <div className="min-h-screen bg-[#FFFBF5] ambient-glow text-slate-800 flex flex-col justify-between font-sans selection:bg-red-600 selection:text-white relative overflow-hidden">
+      <TetDecorations />
+      {/* Decorative ambient glowing orbs (Tết 2027) */}
+      <div className="absolute top-1/4 left-10 w-96 h-96 bg-red-400/10 rounded-full blur-3xl pointer-events-none -z-10 animate-float-slow" />
+      <div className="absolute bottom-10 right-10 w-96 h-96 bg-amber-400/15 rounded-full blur-3xl pointer-events-none -z-10" />
 
       {/* Top bar header */}
-      <header className="h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-6 sm:px-12 flex items-center justify-between shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] sticky top-0 z-30">
+      <header className="h-16 bg-white/85 backdrop-blur-md border-b border-amber-200/70 px-6 sm:px-12 flex items-center justify-between shadow-[0_1px_3px_0_rgba(185,28,28,0.04)] sticky top-0 z-30">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 rounded-2xl flex items-center justify-center font-bold text-white text-xl shadow-md shadow-cyan-500/25">
-            <Atom className="w-5 h-5 text-white" />
+          <div className="w-10 h-10 bg-gradient-to-tr from-red-600 via-rose-600 to-amber-500 rounded-2xl flex items-center justify-center font-bold text-white text-xl shadow-md shadow-red-500/25">
+            <Atom className="w-5 h-5 text-amber-100" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-black text-slate-900 text-base tracking-tight">CHEM10</span>
-              <span className="font-black bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent text-base tracking-tight">AI</span>
+              <span className="font-black bg-gradient-to-r from-red-600 to-amber-600 bg-clip-text text-transparent text-base tracking-tight">AI</span>
             </div>
-            <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-              Nền tảng ôn tập Hóa học 10 THPT
+            <p className="text-[10px] uppercase font-bold text-red-700/80 tracking-wider">
+              🏮 Xuân Đinh Mùi 2027 • Hóa học 10 THPT
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-slate-400" />
+          <div className="flex items-center gap-2 px-3 py-1 bg-white border border-amber-200 rounded-full text-xs font-semibold text-slate-600 shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-amber-500" />
             <span>Chưa đăng nhập</span>
           </div>
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-emerald-50 border border-emerald-200/80 rounded-full text-xs font-bold text-emerald-700">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-red-50 border border-amber-200/90 rounded-full text-xs font-bold text-red-700">
+            <CheckCircle2 className="w-3.5 h-3.5 text-red-600" />
             <span>Chương trình GDPT 2018</span>
           </div>
         </div>
@@ -75,15 +77,15 @@ export const LoginView: React.FC = () => {
           
           {/* Left Column: Intro & Features */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-gradient-to-r from-cyan-50 to-sky-50 border border-cyan-200/80 rounded-full text-cyan-800 text-xs font-bold uppercase tracking-wider shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
-              <span>Hóa học 10 Thông Minh</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-gradient-to-r from-red-50 to-amber-50 border border-amber-200/90 rounded-full text-red-800 text-xs font-bold uppercase tracking-wider shadow-xs">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <span>🌸 Chào Xuân Đinh Mùi 2027 • Hóa 10 Thông Minh</span>
             </div>
 
             <div className="space-y-3">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                Học Hóa chủ động, <br />
-                <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 bg-clip-text text-transparent">luyện thi bứt phá</span> cùng AI
+                Khai xuân rực rỡ, <br />
+                <span className="bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 bg-clip-text text-transparent">luyện Hóa bứt phá</span> 2027
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed font-normal">
                 Hệ thống ôn luyện Hóa học 10 THPT theo chuẩn chương trình GDPT 2018. Tự động nhận diện lớp học và phân quyền giáo viên / học sinh qua tài khoản Google.
@@ -91,18 +93,18 @@ export const LoginView: React.FC = () => {
             </div>
 
             <div className="space-y-3.5 pt-2">
-              <div className="flex items-start gap-3.5 p-4 bg-white/90 backdrop-blur-sm border border-slate-200/80 rounded-2xl shadow-xs hover:border-cyan-300 hover:shadow-md transition-all">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <div className="flex items-start gap-3.5 p-4 bg-white/90 backdrop-blur-sm border border-amber-200/70 rounded-2xl shadow-xs hover:border-red-300 hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-600 shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900">Quản trị viên & Giáo viên</h4>
-                  <p className="text-xs text-slate-500 mt-0.5 font-normal">Đăng nhập tài khoản admin để quản lý ngân hàng câu hỏi, tạo đề thi AI và phân lớp học sinh.</p>
+                  <p className="text-xs text-slate-500 mt-0.5 font-normal">Đăng nhập tài khoản giáo viên để quản lý ngân hàng câu hỏi, tạo đề thi và phân lớp học sinh.</p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5 p-4 bg-white/90 backdrop-blur-sm border border-slate-200/80 rounded-2xl shadow-xs hover:border-emerald-300 hover:shadow-md transition-all">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <div className="flex items-start gap-3.5 p-4 bg-white/90 backdrop-blur-sm border border-amber-200/70 rounded-2xl shadow-xs hover:border-amber-400 hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div>
@@ -115,15 +117,15 @@ export const LoginView: React.FC = () => {
 
           {/* Right Column: Single Google Login Box */}
           <div className="lg:col-span-6">
-            <div className="bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl p-6 sm:p-10 shadow-2xl shadow-slate-300/40 space-y-6 card-shine">
+            <div className="bg-white/95 backdrop-blur-md border border-amber-200/90 rounded-3xl p-6 sm:p-10 shadow-2xl shadow-red-900/10 space-y-6 card-shine">
               
               <div className="text-center space-y-2 pb-2">
-                <div className="w-14 h-14 bg-gradient-to-tr from-cyan-50 to-sky-100 border border-cyan-200/80 rounded-2xl flex items-center justify-center mx-auto text-cyan-600 shadow-sm">
-                  <School className="w-7 h-7 text-cyan-600" />
+                <div className="w-14 h-14 bg-gradient-to-tr from-red-50 to-amber-100 border border-amber-200/90 rounded-2xl flex items-center justify-center mx-auto text-red-600 shadow-sm">
+                  <School className="w-7 h-7 text-red-600" />
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-200 rounded-full text-[11px] font-bold text-amber-800">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Trạng thái: Chưa đăng nhập</span>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-200 rounded-full text-[11px] font-bold text-red-800">
+                  <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                  <span>🏮 Năm mới 2027 • Sẵn sàng đăng nhập</span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                   Đăng nhập CHEM10 AI

@@ -1,5 +1,36 @@
 @import "tailwindcss";
 
+/* ============================================================
+   TẾT ĐINH MÙI 2027 — Global Functional Theme Palette
+   Remaps primary cyan/sky accents across all functional views
+   into festive Crimson (Đỏ son) & Warm Gold (Mai vàng).
+   ============================================================ */
+@theme {
+  --color-cyan-50: #fef2f2;
+  --color-cyan-100: #fee2e2;
+  --color-cyan-200: #fecaca;
+  --color-cyan-300: #fca5a5;
+  --color-cyan-400: #f87171;
+  --color-cyan-500: #ef4444;
+  --color-cyan-600: #dc2626;
+  --color-cyan-700: #b91c1c;
+  --color-cyan-800: #991b1b;
+  --color-cyan-900: #7f1d1d;
+  --color-cyan-950: #450a0a;
+
+  --color-sky-50: #fffbeb;
+  --color-sky-100: #fef3c7;
+  --color-sky-200: #fde68a;
+  --color-sky-300: #fcd34d;
+  --color-sky-400: #fbbf24;
+  --color-sky-500: #f59e0b;
+  --color-sky-600: #d97706;
+  --color-sky-700: #b45309;
+  --color-sky-800: #92400e;
+  --color-sky-900: #78350f;
+  --color-sky-950: #451a03;
+}
+
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -20,7 +51,7 @@
   }
 
   body {
-    background-color: #F8FAFC;
+    background-color: #FFFBF5;
     color: #1E293B;
     overflow-x: hidden;
   }
@@ -31,7 +62,7 @@
     flex-direction: column;
   }
 
-  /* Custom modern slender scrollbar */
+  /* Custom modern slender scrollbar (Tết 2027 Warm Gold) */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -42,40 +73,40 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
+    background: #F5CBA7;
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #94A3B8;
+    background: #D97706;
   }
 
   ::selection {
-    background-color: #06B6D4;
+    background-color: #DC2626;
     color: #FFFFFF;
   }
 }
 
-/* Modern Glass & Card Utilities */
+/* Modern Glass & Card Utilities — Optimized for 60fps on weak CPUs/GPUs & Mobile */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: rgba(255, 253, 249, 0.96);
+  border: 1px solid rgba(253, 230, 138, 0.7);
 }
 
 .glass-panel-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.glass-panel-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
-  border-color: rgba(6, 182, 212, 0.4);
+@media (hover: hover) {
+  .glass-panel-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px -6px rgba(185, 28, 28, 0.08), 0 4px 10px -2px rgba(217, 119, 6, 0.05);
+    border-color: rgba(220, 38, 38, 0.35);
+  }
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #0284C7 0%, #06B6D4 50%, #2563EB 100%);
+  background: linear-gradient(135deg, #B91C1C 0%, #DC2626 50%, #D97706 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -85,36 +116,155 @@
   overflow: hidden;
 }
 
-.card-shine::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-  transform: skewX(-20deg);
-  transition: 0.75s;
-  pointer-events: none;
+@media (hover: hover) and (min-width: 1024px) {
+  .card-shine::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 243, 199, 0.25), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.65s ease;
+    pointer-events: none;
+  }
+
+  .card-shine:hover::after {
+    left: 200%;
+  }
 }
 
-.card-shine:hover::after {
-  left: 200%;
-}
-
-/* Ambient light background decorations */
+/* Ambient Tết 2027 festive warm glow — static flat on mobile, subtle gradient on desktop */
 .ambient-glow {
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.06) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.04) 0px, transparent 50%);
+  background-color: #FFFBF5;
+}
+
+@media (min-width: 1024px) {
+  .ambient-glow {
+    background-image:
+      radial-gradient(at 0% 0%, rgba(220, 38, 38, 0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.07) 0px, transparent 50%);
+  }
+}
+
+/* Neutralize expensive GPU backdrop-filter blurs across all views for lag-free scrolling on low-end PCs & mobile */
+.backdrop-blur,
+.backdrop-blur-xs,
+.backdrop-blur-sm,
+.backdrop-blur-md,
+.backdrop-blur-lg {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Disable heavy large-radius blurs on mobile/tablets to avoid GPU compositing stalls */
+@media (max-width: 1023px) {
+  .blur-3xl,
+  .blur-2xl {
+    display: none !important;
+  }
+}
+
+/* Mobile touch responsiveness & smooth table overflow */
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
 }
 
 @keyframes float-slow {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-5px) rotate(0.5deg); }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
 }
 
 .animate-float-slow {
-  animation: float-slow 4s ease-in-out infinite;
+  animation: float-slow 5s ease-in-out infinite;
+}
+
+/* Subtle Tết 2027 falling blossom petals (Desktop only via TetDecorations) */
+@keyframes tet-petal-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(18px, 108vh, 0) rotate(320deg);
+  }
+}
+
+.tet-petal {
+  position: fixed;
+  top: -8vh;
+  will-change: transform;
+  animation-name: tet-petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tet-petal,
+  .animate-float-slow {
+    display: none;
+    animation: none;
+  }
+}
+
+/* ============================================================
+   TEACHER LMS WORKSPACE — Larger, Clearer, High-Contrast Readability
+   ============================================================ */
+.teacher-lms-workspace {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.teacher-lms-workspace .text-\[10px\] {
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+.teacher-lms-workspace .text-\[11px\] {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.teacher-lms-workspace .text-xs {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.teacher-lms-workspace .text-sm {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.teacher-lms-workspace table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.teacher-lms-workspace table td {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.teacher-lms-workspace input[type="text"],
+.teacher-lms-workspace input[type="search"],
+.teacher-lms-workspace input[type="email"],
+.teacher-lms-workspace input[type="number"],
+.teacher-lms-workspace select,
+.teacher-lms-workspace textarea {
+  font-size: 0.9rem;
+}
+
+.teacher-lms-workspace input:focus,
+.teacher-lms-workspace select:focus,
+.teacher-lms-workspace textarea:focus {
+  outline-color: #DC2626;
 }

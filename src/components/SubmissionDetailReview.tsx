@@ -89,10 +89,17 @@ export const SubmissionDetailReview: React.FC<SubmissionDetailReviewProps> = ({
             typeof detail.correctAnswer === 'string' &&
             ['A', 'B', 'C', 'D'].includes(detail.correctAnswer.trim().toUpperCase()));
 
+        const isFillInBlank =
+          q?.type === 'fill_in_blank' ||
+          (Array.isArray(detail.subDetails) &&
+            detail.subDetails.length > 0 &&
+            typeof detail.subDetails[0]?.correctVal === 'string');
+
         const isTrueFalse =
-          q?.type === 'true_false' ||
-          detail.subDetails != null ||
-          (Array.isArray(detail.correctAnswer) && typeof detail.correctAnswer[0] === 'boolean');
+          !isFillInBlank &&
+          (q?.type === 'true_false' ||
+            detail.subDetails != null ||
+            (Array.isArray(detail.correctAnswer) && typeof detail.correctAnswer[0] === 'boolean'));
 
         const questionContent = q?.content || `Câu hỏi #${idx + 1} (${detail.questionId})`;
 
@@ -145,12 +152,60 @@ export const SubmissionDetailReview: React.FC<SubmissionDetailReviewProps> = ({
 
             {/* --- CASE 1: MULTIPLE CHOICE (A, B, C, D) --- */}
             {isMultipleChoice && (() => {
-              const studentChoice = String(detail.studentAnswer ?? '').trim().toUpperCase();
-              const correctChoice = String(detail.correctAnswer ?? q?.correctAnswer ?? '').trim().toUpperCase();
-              const hasStudentAnswer = studentChoice !== '' && studentChoice !== 'UNDEFINED' && studentChoice !== 'NULL';
+              const normalizeChoiceLetter = (raw: unknown): string => {
+                if (raw === null || raw === undefined) return '';
+                const s = String(raw).trim().toUpperCase();
+                if (!s || s === 'UNDEFINED' || s === 'NULL') return '';
+                const letterMatch = s.match(/^([A-D])(?:[\.\)\:\s]|$)/);
+                if (letterMatch) return letterMatch[1];
+                return s;
+              };
+
+              const normalizeOptionText = (raw: unknown): string =>
+                String(raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+              const studentChoiceRaw = String(detail.studentAnswer ?? '').trim();
+              const correctChoiceRaw = String(detail.correctAnswer ?? q?.correctAnswer ?? '').trim();
+              const studentChoice = normalizeChoiceLetter(studentChoiceRaw);
+              const correctChoice = normalizeChoiceLetter(correctChoiceRaw);
+              const hasStudentAnswer = studentChoice !== '';
 
               // If options are present on question object
               if (q?.options && q.options.length > 0) {
+                // Resolve at most ONE unique option index for correctAnswer and ONE for studentAnswer
+                const findUniqueOptionIndex = (choiceLetter: string, rawVal: string): number => {
+                  if (!choiceLetter && !rawVal) return -1;
+                  // 1. Exact canonical letter match against opt.id (or position letter fallback)
+                  const byId = q.options!.findIndex((opt, i) => {
+                    const optLetter = normalizeChoiceLetter(opt.id) || ['A', 'B', 'C', 'D'][i] || '';
+                    return choiceLetter !== '' && optLetter === choiceLetter;
+                  });
+                  if (byId !== -1) return byId;
+
+                  // 2. Fallback: exact normalized text match (if answer stored as text instead of letter)
+                  const normRaw = normalizeOptionText(rawVal);
+                  if (normRaw) {
+                    const byText = q.options!.findIndex(opt => normalizeOptionText(opt.text) === normRaw);
+                    if (byText !== -1) return byText;
+                  }
+                  return -1;
+                };
+
+                let studentOptionIdx = hasStudentAnswer ? findUniqueOptionIndex(studentChoice, studentChoiceRaw) : -1;
+                let correctOptionIdx = correctChoice ? findUniqueOptionIndex(correctChoice, correctChoiceRaw) : -1;
+
+                // Consistency guard: if server graded this question as CORRECT, student & correct MUST point to the same option
+                if (isCorrect) {
+                  if (correctOptionIdx === -1 && studentOptionIdx !== -1) {
+                    correctOptionIdx = studentOptionIdx;
+                  } else if (studentOptionIdx === -1 && correctOptionIdx !== -1 && hasStudentAnswer) {
+                    studentOptionIdx = correctOptionIdx;
+                  } else if (correctOptionIdx !== -1 && studentOptionIdx !== -1 && correctOptionIdx !== studentOptionIdx) {
+                    // Server marked isCorrect=true, so the student's selected option is the true correct option
+                    correctOptionIdx = studentOptionIdx;
+                  }
+                }
+
                 return (
                   <div className="space-y-2 mb-3">
                     {!hasStudentAnswer && (
@@ -162,10 +217,9 @@ export const SubmissionDetailReview: React.FC<SubmissionDetailReviewProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {q.options.map((opt, optIdx) => {
-                        const optId = String(opt.id).trim().toUpperCase();
-                        const isStudentChoice = hasStudentAnswer && studentChoice === optId;
-                        const isRealCorrect = correctChoice !== '' && correctChoice === optId;
-                        const displayLabel = opt.label || ['A', 'B', 'C', 'D'][optIdx] || opt.id;
+                        const isStudentChoice = studentOptionIdx === optIdx;
+                        const isRealCorrect = correctOptionIdx === optIdx;
+                        const displayLabel = ['A', 'B', 'C', 'D'][optIdx] || opt.label || opt.id;
 
                         let optionClass = 'bg-white border-slate-200 text-slate-700';
                         let badgeClass = 'bg-slate-100 text-slate-600';
@@ -173,14 +227,14 @@ export const SubmissionDetailReview: React.FC<SubmissionDetailReviewProps> = ({
                         if (isRealCorrect) {
                           optionClass = 'bg-emerald-50 border-emerald-300 text-emerald-950 font-medium shadow-2xs ring-1 ring-emerald-400/40';
                           badgeClass = 'bg-emerald-600 text-white font-bold';
-                        } else if (isStudentChoice && !isRealCorrect) {
+                        } else if (isStudentChoice) {
                           optionClass = 'bg-rose-50 border-rose-300 text-rose-950';
                           badgeClass = 'bg-rose-600 text-white font-bold';
                         }
 
                         return (
                           <div
-                            key={opt.id}
+                            key={`${detail.questionId || idx}-opt-${optIdx}`}
                             className={`p-3 rounded-xl border text-xs flex items-center gap-2.5 transition-colors ${optionClass}`}
                           >
                             <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 ${badgeClass}`}>
@@ -362,8 +416,49 @@ export const SubmissionDetailReview: React.FC<SubmissionDetailReviewProps> = ({
               );
             })()}
 
-            {/* --- CASE 3: SHORT ANSWER / CALCULATION / EQUATION --- */}
-            {!isMultipleChoice && !isTrueFalse && (
+            {/* --- CASE 4: FILL IN BLANK (ĐIỀN KHUYẾT NHIỀU Ô TRỐNG) --- */}
+            {isFillInBlank && Array.isArray(detail.subDetails) && detail.subDetails.length > 0 && (
+              <div className="space-y-2 mb-3">
+                {detail.subDetails.map((sub, bIdx) => {
+                  const isMatch = Boolean(sub.isMatch);
+                  const stuVal = isAnswerFilled(sub.studentVal) ? String(sub.studentVal) : 'Chưa điền';
+                  const corrVal = String(sub.correctVal ?? '');
+                  return (
+                    <div
+                      key={bIdx}
+                      className={`p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                        isMatch
+                          ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                          : 'bg-rose-50/70 border-rose-200 text-rose-950'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] text-white ${isMatch ? 'bg-emerald-600' : 'bg-rose-600'}`}>
+                          {sub.label || `Ô ${bIdx + 1}`}
+                        </span>
+                        <span className="text-slate-500">Bạn điền:</span>
+                        <strong className="font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-900">
+                          {stuVal}
+                        </strong>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-slate-500">Đáp án:</span>
+                        <strong className="font-mono px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-900">
+                          {corrVal}
+                        </strong>
+                        <span className={`inline-flex items-center gap-0.5 font-bold px-1.5 py-0.5 rounded text-[10px] ${isMatch ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                          {isMatch ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                          {isMatch ? 'Đúng' : 'Sai'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* --- CASE 3: SHORT ANSWER / CALCULATION / EQUATION / SINGLE FILL-IN-BLANK --- */}
+            {!isMultipleChoice && !isTrueFalse && !(isFillInBlank && Array.isArray(detail.subDetails) && detail.subDetails.length > 0) && (
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2 mb-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-slate-600 font-medium">Câu trả lời của bạn:</span>

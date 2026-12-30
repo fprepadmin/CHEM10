@@ -420,6 +420,55 @@ const VERIFIED_DEMO_ANSWER_KEYS: Record<string, { correctAnswer: any; explanatio
 
         isCorrect = matchStu !== "" && matchStu === matchAns;
         scoreRatio = isCorrect ? 1.0 : 0;
+      } else if (qType === "fill_in_blank" || (Array.isArray(correctAnswer) && correctAnswer.length > 0 && typeof correctAnswer[0] === "string")) {
+        // --- Dạng 4: Điền khuyết (1 hoặc nhiều chỗ trống) ---
+        const matchSingleBlank = (rawStuVal: any, rawCorrVal: any): boolean => {
+          const rawStu = normalizeText(rawStuVal);
+          if (!rawStu) return false;
+          const acceptable = String(rawCorrVal || "")
+            .split(/[|/]/)
+            .map(normalizeText)
+            .filter(Boolean);
+          for (const ansItem of acceptable) {
+            if (rawStu.replace(/\s+/g, "") === ansItem.replace(/\s+/g, "")) return true;
+            if (isNumericClose(rawStu, ansItem)) return true;
+            if (normalizeEquation(rawStu) === normalizeEquation(ansItem)) return true;
+          }
+          return false;
+        };
+
+        const corrList: string[] = Array.isArray(correctAnswer)
+          ? correctAnswer.map(c => String(c ?? "").trim())
+          : String(correctAnswer || "")
+              .split(";")
+              .map(s => s.trim())
+              .filter(Boolean);
+
+        const stuList: string[] = Array.isArray(stuAns)
+          ? stuAns.map(s => String(s ?? "").trim())
+          : [String(stuAns ?? "").trim()];
+
+        if (corrList.length > 1) {
+          subDetails = corrList.map((corrItem, idx) => {
+            const stuItem = stuList[idx] ?? "";
+            const isMatch = matchSingleBlank(stuItem, corrItem);
+            return {
+              index: idx,
+              label: `Ô ${idx + 1}`,
+              studentVal: stuItem || null,
+              correctVal: corrItem,
+              isMatch
+            };
+          });
+          const matchCount = subDetails.filter(s => s.isMatch).length;
+          scoreRatio = matchCount / corrList.length;
+          isCorrect = matchCount === corrList.length;
+        } else {
+          const singleCorr = corrList[0] ?? String(correctAnswer ?? "");
+          const singleStu = stuList[0] ?? "";
+          isCorrect = matchSingleBlank(singleStu, singleCorr);
+          scoreRatio = isCorrect ? 1.0 : 0;
+        }
       } else {
         // --- Dạng 3: Trả lời ngắn, Tính toán, Cân bằng PTHH ---
         const rawStu = normalizeText(stuAns);
@@ -499,7 +548,7 @@ const VERIFIED_DEMO_ANSWER_KEYS: Record<string, { correctAnswer: any; explanatio
       studentId: studentId,
       studentEmail: studentEmail,
       studentName: studentName || studentEmail.split("@")[0] || "Học sinh",
-      studentClass: studentClass || "10A1",
+      studentClass: studentClass || "",
       attemptNumber: attemptNumber || 1,
       startedAt: new Date(Date.now() - (durationSeconds || 0) * 1000).toISOString(),
       submittedAt: now,

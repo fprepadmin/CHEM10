@@ -3,11 +3,22 @@
  * Prevents literal 'undefined' rendering and formats arrays (True/False, short answers) clearly.
  */
 
+export const BLANK_PLACEHOLDER_REGEX = /(?:\[_{2,}\]|\[…+\]|\[\.{3,}\]|\{\{\d*\}\}|_{3,}|\.{4,}|…{2,})/g;
+
+/**
+ * Counts how many blank placeholders (___, [___], ...., {{1}}) exist in a fill-in-the-blank question.
+ */
+export function countBlanksInText(content?: string): number {
+  if (!content) return 0;
+  const matches = content.match(BLANK_PLACEHOLDER_REGEX);
+  return matches ? matches.length : 0;
+}
+
 export function isAnswerFilled(val: any): boolean {
   if (val === null || val === undefined) return false;
   if (typeof val === 'string' && (val.trim() === '' || val.trim().toLowerCase() === 'undefined')) return false;
   if (Array.isArray(val)) {
-    return val.some(item => item !== null && item !== undefined && item !== '' && item !== 'undefined');
+    return val.some(item => item !== null && item !== undefined && String(item).trim() !== '' && String(item).trim().toLowerCase() !== 'undefined');
   }
   return true;
 }
@@ -28,13 +39,25 @@ export function formatStudentAnswer(val: any, subDetails?: { label?: string; stu
   // Handle subDetails if present
   if (subDetails && subDetails.length > 0) {
     return subDetails
-      .map(s => `${s.label || ''}: ${s.studentVal === true ? 'Đúng' : s.studentVal === false ? 'Sai' : 'Chưa chọn'}`)
+      .map(s => {
+        const display =
+          s.studentVal === true
+            ? 'Đúng'
+            : s.studentVal === false
+            ? 'Sai'
+            : isAnswerFilled(s.studentVal)
+            ? String(s.studentVal)
+            : 'Chưa điền';
+        return `${s.label || ''}: ${display}`;
+      })
       .join(' | ');
   }
 
-  // Handle array of strings or numbers
+  // Handle array of strings or numbers (e.g. fill_in_blank)
   if (Array.isArray(val)) {
-    return val.filter(isAnswerFilled).join(' / ');
+    return val
+      .map((v, i) => (isAnswerFilled(v) ? `(${i + 1}) ${String(v).trim()}` : `(${i + 1}) —`))
+      .join(' | ');
   }
 
   return String(val);
@@ -55,9 +78,12 @@ export function formatCorrectAnswer(val: any, fallback?: any): string {
       .join(' | ');
   }
 
-  // Handle array of accepted answers for short answer
+  // Handle array of strings (fill_in_blank multi-blank or multiple accepted answers)
   if (Array.isArray(target)) {
-    return target.filter(isAnswerFilled).join(' / ');
+    return target
+      .filter(isAnswerFilled)
+      .map((item, i) => (target.length > 1 ? `(${i + 1}) ${String(item).trim()}` : String(item).trim()))
+      .join(' | ');
   }
 
   return String(target);

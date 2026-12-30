@@ -35,12 +35,12 @@ import { useAuth } from '../context/AuthContext';
 import { Question, QuestionSet, Assignment, Submission } from '../types';
 import { getLessonName, normalizeChapterId, getChapterTitle, UNCLASSIFIED_CHAPTER_ID, getDefaultQuestionsForChapter } from '../data/curriculum';
 import { buildChapterPracticeQuestions, buildMatrixQuestions, MatrixDistributionSummary } from '../utils/chapterPracticeMatrix';
-import { formatCorrectAnswer, formatStudentAnswer, isAnswerFilled } from '../utils/answerFormatting';
+import { formatCorrectAnswer, formatStudentAnswer, isAnswerFilled, countBlanksInText } from '../utils/answerFormatting';
 import { SubmissionDetailReview } from './SubmissionDetailReview';
 import { MathRenderer } from './MathRenderer';
 
 const isMultipleChoice = (q: Question) => {
-  return q.type === 'multiple_choice' || (q.type !== 'true_false' && !!q.options && q.options.length > 0);
+  return q.type === 'multiple_choice' || (q.type !== 'true_false' && q.type !== 'fill_in_blank' && !!q.options && q.options.length > 0);
 };
 
 interface PracticeViewProps {
@@ -251,9 +251,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
         if (assignData?.shuffleOptions) {
           matched = matched.map(q => {
             if (isMultipleChoice(q) && q.options && q.options.length > 0) {
+              const shuffled = [...q.options]
+                .sort(() => Math.random() - 0.5)
+                .map((opt, idx) => ({
+                  ...opt,
+                  label: ['A', 'B', 'C', 'D'][idx] || opt.label || opt.id
+                }));
               return {
                 ...q,
-                options: [...q.options].sort(() => Math.random() - 0.5)
+                options: shuffled
               };
             }
             return q;
@@ -438,7 +444,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
         studentId: user?.uid || 'guest-student',
         studentEmail: user?.email || '',
         studentName: user?.displayName || user?.email?.split('@')[0] || 'Học sinh',
-        studentClass: user?.classId || '10A1',
+        studentClass: user?.classId || '',
         attemptNumber: pastAttemptsCount + 1,
         durationSeconds: timeSpent,
         answers: studentAnswers,
@@ -455,7 +461,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
         studentId: user?.uid || 'guest-student',
         studentEmail: user?.email || '',
         studentName: user?.displayName || user?.email?.split('@')[0] || 'Học sinh',
-        studentClass: user?.classId || '10A1',
+        studentClass: user?.classId || '',
         attemptNumber: pastAttemptsCount + 1,
         startedAt: new Date().toISOString(),
         submittedAt: new Date().toISOString(),
@@ -497,7 +503,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
         studentId: user?.uid || 'guest-student',
         studentEmail: user?.email || '',
         studentName: user?.displayName || 'Học sinh',
-        studentClass: user?.classId || '10A1',
+        studentClass: user?.classId || '',
         attemptNumber: pastAttemptsCount + 1,
         startedAt: new Date().toISOString(),
         submittedAt: new Date().toISOString(),
@@ -658,7 +664,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 onClick={onExit}
-                className="px-7 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold rounded-full text-xs shadow-md shadow-cyan-600/20 uppercase tracking-wider transition-all cursor-pointer"
+                className="px-7 py-3 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-bold rounded-full text-xs shadow-sm uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Quay lại trang chủ ôn tập
               </button>
@@ -682,11 +688,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
   // Allow back navigation flag
   const canGoBack = assignment ? (assignment.allowBackNavigation !== false) : true;
 
-  // ACTIVE DISTRACTION-FREE EXAM ROOM INTERFACE (LIGHT THEME)
+  // ACTIVE DISTRACTION-FREE EXAM ROOM INTERFACE (COMPACT SINGLE-VIEWPORT FIT)
   return (
-    <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-cyan-100 selection:text-cyan-900 pb-28">
+    <div className="min-h-dvh w-full bg-[#FFFBF5] text-slate-900 flex flex-col font-sans selection:bg-red-100 selection:text-red-900 pb-4">
       {/* 1. TOP FOCUS EXAM BAR */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-xs">
+      <header className="sticky top-0 z-40 bg-white border-b border-amber-200/80 px-3 sm:px-6 py-2 flex items-center justify-between gap-2.5 shadow-xs">
         {/* Left: Exit & Title */}
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -784,7 +790,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
       </header>
 
       {/* 2. PROGRESS STRIP */}
-      <div className="w-full bg-white border-b border-slate-200 px-4 sm:px-8 py-2 flex items-center justify-between text-xs">
+      <div className="w-full bg-white border-b border-slate-200 px-3 sm:px-6 py-1.5 flex items-center justify-between text-xs">
         <div className="flex items-center gap-3 text-slate-500">
           <span className="font-bold text-slate-900">Câu {currentIndex + 1} / {questions.length}</span>
           <span className="hidden sm:inline">•</span>
@@ -820,26 +826,28 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
       {/* Thin Progress Bar Line */}
       <div className="w-full h-1 bg-slate-100">
         <div
-          className="h-full bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 transition-all duration-300 ease-out"
+          className="h-full bg-gradient-to-r from-red-600 via-amber-500 to-emerald-500 transition-all duration-300 ease-out"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
 
-      {/* 3. MAIN WORKSPACE CANVAS */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-4 gap-6 items-start pb-12">
-        {/* Left 3 Columns: Focus Question Box */}
-        <div className="lg:col-span-3 space-y-6">
+      {/* 3. MAIN WORKSPACE CANVAS — Fits 1 viewport on laptop without vertical scrolling */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:px-6 lg:py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+        {/* Left 9 Columns: Focus Question Box */}
+        <div className="lg:col-span-9">
           {currentQ && (
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6 transition-all">
+            <div className="bg-white border border-amber-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-4">
               {/* Question Header & Action Row */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 flex-wrap gap-2">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="px-3 py-1 bg-cyan-50 text-cyan-700 border border-cyan-200 font-black uppercase rounded-xl text-xs tracking-wider">
                     Câu {currentIndex + 1}
                   </span>
                   <span className="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold">
-                    {currentQ.type === 'true_false' 
-                      ? 'Đúng / Sai 4 ý' 
+                    {currentQ.type === 'true_false'
+                      ? 'Đúng / Sai 4 ý'
+                      : currentQ.type === 'fill_in_blank'
+                      ? 'Điền khuyết'
                       : (currentQ.type === 'multiple_choice' ? 'Trắc nghiệm 4 lựa chọn' : 'Trả lời ngắn')}
                   </span>
                   {currentQ.lessonTitle && (
@@ -871,20 +879,20 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
 
               {/* Question Image if present */}
               {currentQ.imageUrl && (
-                <div className="my-4 p-2 bg-slate-50 rounded-2xl border border-slate-200 inline-block max-w-full">
+                <div className="my-2 p-2 bg-slate-50 rounded-2xl border border-slate-200 inline-block max-w-full">
                   <img
                     src={currentQ.imageUrl}
                     alt="Hình ảnh câu hỏi"
-                    className="max-h-72 rounded-xl object-contain bg-white p-2"
+                    className="max-h-52 rounded-xl object-contain bg-white p-1.5"
                   />
                 </div>
               )}
 
               {/* Interactive Answers Section */}
-              <div className="pt-2">
+              <div className="pt-0.5">
                 {/* Dạng 1: Trắc nghiệm A, B, C, D */}
                 {isMultipleChoice(currentQ) && currentQ.options && (
-                  <div className="grid grid-cols-1 gap-3">
+                  <div className="grid grid-cols-1 gap-2.5">
                     {currentQ.options.map((opt, optIdx) => {
                       const isSelected = studentAnswers[currentQ.id] === opt.id;
                       const displayLabel = opt.label || ['A', 'B', 'C', 'D'][optIdx] || opt.id;
@@ -893,20 +901,20 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
                         <div
                           key={opt.id}
                           onClick={() => handleSelectMultipleChoice(currentQ.id, opt.id)}
-                          className={`p-4 sm:p-4.5 rounded-2xl border cursor-pointer transition-all duration-150 flex items-center gap-4 ${
+                          className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border cursor-pointer transition-colors flex items-center gap-3.5 ${
                             isSelected
                               ? 'bg-cyan-50/90 border-2 border-cyan-500 ring-2 ring-cyan-100 text-cyan-950 font-bold shadow-xs'
-                              : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-800'
+                              : 'bg-slate-50/70 border-slate-200 hover:bg-amber-50/40 hover:border-amber-300 text-slate-800'
                           }`}
                         >
-                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm shrink-0 transition-all ${
+                          <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center font-black text-xs sm:text-sm shrink-0 transition-colors ${
                             isSelected 
-                              ? 'bg-cyan-600 text-white shadow-xs scale-105' 
+                              ? 'bg-cyan-600 text-white shadow-xs' 
                               : 'bg-white border border-slate-200 text-slate-700'
                           }`}>
                             {displayLabel}
                           </span>
-                          <div className="text-sm sm:text-base leading-relaxed flex-1">
+                          <div className="text-sm sm:text-[15px] leading-snug flex-1">
                             <MathRenderer content={opt.text} />
                           </div>
                           {isSelected && (
@@ -990,8 +998,64 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
                   </div>
                 )}
 
+                {/* Dạng 4: Điền khuyết (1 hoặc nhiều chỗ trống ___) */}
+                {currentQ.type === 'fill_in_blank' && (() => {
+                  const detectedBlanks = countBlanksInText(currentQ.content);
+                  const expectedBlanks = Math.max(
+                    1,
+                    detectedBlanks || (Array.isArray(currentQ.correctAnswer) ? currentQ.correctAnswer.length : 1)
+                  );
+                  const currVals: string[] = Array.isArray(studentAnswers[currentQ.id])
+                    ? studentAnswers[currentQ.id]
+                    : (typeof studentAnswers[currentQ.id] === 'string' && studentAnswers[currentQ.id] !== ''
+                        ? [studentAnswers[currentQ.id]]
+                        : Array(expectedBlanks).fill(''));
+
+                  const handleBlankChange = (blankIdx: number, val: string) => {
+                    if (expectedBlanks === 1) {
+                      handleShortAnswerChange(currentQ.id, val);
+                      return;
+                    }
+                    const nextArr = Array.from({ length: expectedBlanks }, (_, i) => currVals[i] ?? '');
+                    nextArr[blankIdx] = val;
+                    setStudentAnswers(prev => ({ ...prev, [currentQ.id]: nextArr }));
+                  };
+
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-xs text-slate-600 font-semibold">
+                        <span>Điền từ khóa, công thức hoặc số thích hợp vào {expectedBlanks > 1 ? `${expectedBlanks} chỗ trống theo thứ tự` : 'chỗ trống'}:</span>
+                        {expectedBlanks > 1 && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-red-700 text-[11px] font-bold">
+                            {expectedBlanks} chỗ trống
+                          </span>
+                        )}
+                      </div>
+                      <div className={`grid gap-2.5 ${expectedBlanks > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                        {Array.from({ length: expectedBlanks }).map((_, bIdx) => (
+                          <div key={bIdx} className="flex items-center gap-2.5">
+                            {expectedBlanks > 1 && (
+                              <span className="px-2.5 py-2.5 rounded-xl bg-red-600 text-white font-black text-xs shrink-0">
+                                Ô {bIdx + 1}
+                              </span>
+                            )}
+                            <input
+                              type="text"
+                              autoFocus={bIdx === 0}
+                              placeholder={expectedBlanks > 1 ? `Điền chỗ trống #${bIdx + 1}...` : 'Nhập từ khóa, công thức hoặc số vào chỗ trống...'}
+                              value={currVals[bIdx] ?? ''}
+                              onChange={(e) => handleBlankChange(bIdx, e.target.value)}
+                              className="w-full p-3 text-sm sm:text-base bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 focus:bg-white text-slate-900 font-mono placeholder:text-slate-400 transition-colors outline-hidden"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Dạng 3: Trả lời ngắn / Tính toán */}
-                {!isMultipleChoice(currentQ) && currentQ.type !== 'true_false' && (
+                {!isMultipleChoice(currentQ) && currentQ.type !== 'true_false' && currentQ.type !== 'fill_in_blank' && (
                   <div className="space-y-2.5">
                     <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">
                       Nhập câu trả lời của bạn:
@@ -1058,16 +1122,16 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
           )}
         </div>
 
-        {/* Right 1 Column: Question Matrix Navigation Palette */}
-        <aside className={`lg:block ${showMatrixDrawer ? 'fixed inset-0 z-50 p-4 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center' : 'hidden'} lg:sticky lg:top-24 lg:self-start`}>
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-sm space-y-4 max-w-sm w-full lg:max-w-none">
+        {/* Right 3 Columns: Question Matrix Navigation Palette */}
+        <aside className={`lg:col-span-3 lg:block ${showMatrixDrawer ? 'fixed inset-0 z-50 p-4 bg-slate-900/50 flex items-center justify-center' : 'hidden'} lg:sticky lg:top-20 lg:self-start`}>
+          <div className="bg-white border border-amber-200/80 rounded-2xl sm:rounded-3xl p-4 shadow-xs space-y-3 max-w-sm w-full lg:max-w-none">
             {/* Matrix Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
               <div>
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
                   Bảng câu hỏi
                 </h3>
-                <p className="text-[10px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   Đã làm: <strong className="text-emerald-600">{answeredCount}</strong> / {questions.length} câu
                 </p>
               </div>
@@ -1083,12 +1147,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
               )}
             </div>
 
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px]">
+            {/* Filter Tabs — Clean 3-column grid so labels never clip or overflow */}
+            <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[10px]">
               <button
                 type="button"
                 onClick={() => setMatrixFilter('all')}
-                className={`flex-1 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                className={`py-1.5 px-1 rounded-lg font-bold transition-colors cursor-pointer text-center whitespace-nowrap ${
                   matrixFilter === 'all' ? 'bg-white text-cyan-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1097,25 +1161,25 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ setId, assignmentId,
               <button
                 type="button"
                 onClick={() => setMatrixFilter('unanswered')}
-                className={`flex-1 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                className={`py-1.5 px-1 rounded-lg font-bold transition-colors cursor-pointer text-center whitespace-nowrap ${
                   matrixFilter === 'unanswered' ? 'bg-white text-cyan-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Chưa làm ({questions.length - answeredCount})
+                Chưa ({questions.length - answeredCount})
               </button>
               <button
                 type="button"
                 onClick={() => setMatrixFilter('bookmarked')}
-                className={`flex-1 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                className={`py-1.5 px-1 rounded-lg font-bold transition-colors cursor-pointer text-center whitespace-nowrap ${
                   matrixFilter === 'bookmarked' ? 'bg-white text-cyan-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Đánh dấu ({bookmarkedIds.length})
+                Cờ ({bookmarkedIds.length})
               </button>
             </div>
 
-            {/* Grid of 30 questions */}
-            <div className="grid grid-cols-5 gap-2 max-h-[380px] overflow-y-auto pr-1">
+            {/* Grid of questions */}
+            <div className="grid grid-cols-5 gap-1.5 max-h-[280px] overflow-y-auto pr-0.5">
               {filteredMatrixQuestions.map(({ q, idx }) => {
                 const isAnswered = isAnswerFilled(studentAnswers[q.id]);
                 const isCurrent = idx === currentIndex;

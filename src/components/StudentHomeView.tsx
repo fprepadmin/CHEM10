@@ -55,6 +55,7 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
   const [chapterConfigs, setChapterConfigs] = useState<Record<string, ChapterPracticeConfig>>({});
   const [bankStatsByChapter, setBankStatsByChapter] = useState<Record<string, ChapterBankSummary>>({});
   const [loading, setLoading] = useState(true);
+  const [assignmentFilter, setAssignmentFilter] = useState<'ALL' | 'PENDING' | 'DONE'>('ALL');
 
   // Pre-flight confirmation modal before starting an assignment
   const [selectedPreflightAssignment, setSelectedPreflightAssignment] = useState<Assignment | null>(null);
@@ -70,13 +71,19 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
       setLoading(true);
       try {
         const studentEmail = user?.email || '';
-        const [s, a, sub, configs, allQ] = await Promise.all([
+        const results = await Promise.allSettled([
           questionSetService.getSets(),
           studentEmail ? assignmentService.getAssignmentsForStudent(studentEmail, user?.classId || '') : Promise.resolve([]),
           studentEmail ? submissionService.getSubmissionsByStudent(studentEmail) : Promise.resolve([]),
           chapterConfigService.getConfigs(),
           questionService.getQuestions()
         ]);
+        const s = results[0].status === 'fulfilled' ? results[0].value : [];
+        const a = results[1].status === 'fulfilled' ? results[1].value : [];
+        const sub = results[2].status === 'fulfilled' ? results[2].value : [];
+        const configs = results[3].status === 'fulfilled' ? results[3].value : {};
+        const allQ = results[4].status === 'fulfilled' ? results[4].value : [];
+
         setSets(s);
         setAssignments(a);
         setSubmissions(sub);
@@ -268,126 +275,226 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
     { badge: 'bg-sky-100 text-sky-800 border-sky-200', btn: 'bg-sky-600 hover:bg-sky-700 text-white', iconBg: 'bg-sky-50 text-sky-600', ring: 'group-hover:border-sky-400' },
   ];
 
+  // Smart assignment prioritization: pending open assignments first, then submitted, then ended
+  const sortedAssignments = [...assignments].sort((a, b) => {
+    const aEnded = (a.status || '').toUpperCase() === 'ENDED' || (a.status || '').toUpperCase() === 'CLOSED';
+    const bEnded = (b.status || '').toUpperCase() === 'ENDED' || (b.status || '').toUpperCase() === 'CLOSED';
+    const aDone = submissions.some(s => s.assignmentId === a.id);
+    const bDone = submissions.some(s => s.assignmentId === b.id);
+    const aRank = !aEnded && !aDone ? 0 : !aEnded ? 1 : 2;
+    const bRank = !bEnded && !bDone ? 0 : !bEnded ? 1 : 2;
+    return aRank - bRank;
+  });
+
+  const pendingAssignments = sortedAssignments.filter(a => {
+    const isEnded = (a.status || '').toUpperCase() === 'ENDED' || (a.status || '').toUpperCase() === 'CLOSED';
+    const hasSubmitted = submissions.some(s => s.assignmentId === a.id);
+    return !isEnded && !hasSubmitted;
+  });
+
+  const nextActionAssignment = pendingAssignments[0] || sortedAssignments.find(a => {
+    const isEnded = (a.status || '').toUpperCase() === 'ENDED' || (a.status || '').toUpperCase() === 'CLOSED';
+    return !isEnded;
+  }) || null;
+
+  const displayedAssignments = sortedAssignments.filter(a => {
+    const isEnded = (a.status || '').toUpperCase() === 'ENDED' || (a.status || '').toUpperCase() === 'CLOSED';
+    const hasSubmitted = submissions.some(s => s.assignmentId === a.id);
+    if (assignmentFilter === 'PENDING') return !isEnded && !hasSubmitted;
+    if (assignmentFilter === 'DONE') return hasSubmitted;
+    return true;
+  });
+
+  const avgScoreNum = Number(avgScore) || 0;
+  const ringCircumference = 2 * Math.PI * 34;
+  const ringOffset = ringCircumference * (1 - Math.min(10, Math.max(0, avgScoreNum)) / 10);
+
   return (
-    <div className="space-y-6 animate-fade-in max-w-7xl mx-auto">
-      {/* Student Welcome Banner */}
-      <div className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl shadow-cyan-600/15 card-shine">
-        <div className="absolute -right-12 -bottom-12 w-72 h-72 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute right-1/3 -top-12 w-48 h-48 bg-cyan-300/10 rounded-full blur-2xl pointer-events-none" />
-        
-        <div className="relative z-10 max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 backdrop-blur-md border border-white/20 rounded-full text-[10px] font-bold uppercase tracking-wider text-cyan-100">
-              <Flame className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-              <span>Hóa học 10 GDPT 2018</span>
+    <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto">
+      {/* 1. MODERN BENTO TOP GRID (8 cols Welcome Hub + 4 cols SVG Score Ring Progress Card) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5">
+        {/* Left 8 cols: Festive Student Hero Card */}
+        <div className="xl:col-span-8 bg-gradient-to-br from-red-700 via-rose-600 to-amber-600 rounded-2xl sm:rounded-3xl p-5 sm:p-7 text-white relative overflow-hidden shadow-md border border-amber-300/30 flex flex-col justify-between">
+          <div className="hidden sm:block absolute right-6 top-5 text-5xl opacity-20 select-none pointer-events-none">🌸</div>
+
+          <div className="relative z-10">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-3">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/15 border border-amber-200/40 rounded-full text-[11px] font-bold text-amber-100">
+                <Flame className="w-3.5 h-3.5 text-amber-300" />
+                🏮 Xuân Đinh Mùi 2027
+              </span>
+              {user?.classId && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-white/20 border border-white/30 rounded-full text-[11px] font-bold text-white max-w-[200px] truncate">
+                  <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+                  <span className="truncate">{user.classId}</span>
+                </span>
+              )}
+              {!loading && pendingAssignments.length > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-300 text-red-950 rounded-full text-[11px] font-black">
+                  <Clock className="w-3 h-3" />
+                  {pendingAssignments.length} bài cần nộp
+                </span>
+              )}
             </div>
-            {user?.classId && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md border border-white/30 rounded-full text-[10px] font-bold uppercase tracking-wider text-white">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>Lớp: {user.classId}</span>
-              </div>
-            )}
+
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight">
+              Chào xuân mới, {user?.displayName || 'Học sinh Hóa 10'}! 🧧
+            </h1>
+            <p className="text-amber-50/95 text-xs sm:text-sm mt-2 leading-relaxed max-w-xl font-medium">
+              {pendingAssignments.length > 0
+                ? `Bạn đang có ${pendingAssignments.length} bài kiểm tra cần hoàn thành. Hãy làm sớm để đạt điểm cao nhất nhé!`
+                : 'Tuyệt vời! Bạn đã hoàn thành các bài được giao. Hãy chọn 1 trong 7 chương Hóa 10 bên dưới để bứt phá điểm 10!'}
+            </p>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">
-            Xin chào, {user?.displayName || 'Học sinh Hóa 10'}! 👋
-          </h1>
-          <p className="text-cyan-50 text-xs sm:text-sm mt-2.5 leading-relaxed max-w-2xl font-medium">
-            Hôm nay bạn muốn củng cố kiến thức Chương nào? Hãy bắt đầu làm bài luyện tập hoặc hoàn thành bài kiểm tra do thầy cô giao cho lớp nhé!
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 mt-6">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-2.5 mt-5">
             <button
               onClick={() => {
-                if (assignments.length > 0) {
-                  handleOpenPreflight(assignments[0]);
+                if (nextActionAssignment) {
+                  handleOpenPreflight(nextActionAssignment);
                 } else if (sets.length > 0) {
                   onStartPractice(sets[0].id);
+                } else {
+                  onStartPractice('chapter-practice', undefined, CHEMISTRY_10_CURRICULUM[0].id);
                 }
               }}
-              className="px-5 py-2.5 bg-white text-slate-900 hover:bg-slate-50 font-black rounded-full text-xs flex items-center gap-2 shadow-lg shadow-slate-900/10 uppercase tracking-wide transition-all cursor-pointer hover:scale-[1.03] active:scale-[0.98]"
+              className="px-5 py-2.5 bg-amber-300 hover:bg-amber-200 text-red-950 font-black rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5 fill-cyan-600 text-cyan-600" />
-              <span>Bắt đầu bài kiểm tra mới nhất</span>
+              <Play className="w-4 h-4 fill-red-800 text-red-800" />
+              <span>{pendingAssignments.length > 0 ? 'Làm bài kiểm tra ngay' : 'Luyện tập nhanh'}</span>
             </button>
-            <button
-              onClick={() => onNavigate('student_history')}
-              className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-full text-xs font-bold border border-white/30 backdrop-blur-sm uppercase tracking-wide transition-all flex items-center gap-1.5 cursor-pointer hover:scale-[1.02]"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Báo cáo năng lực</span>
-            </button>
-            <button
-              onClick={() => onNavigate('student_history')}
-              className="px-4 py-2.5 bg-black/15 hover:bg-black/25 text-white/90 rounded-full text-xs font-semibold border border-white/15 uppercase tracking-wide transition-all flex items-center gap-1 cursor-pointer"
-            >
-              <span>Xem lịch sử điểm số</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="grid grid-cols-2 sm:flex gap-2">
+              <button
+                onClick={() => onNavigate('student_class')}
+                className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold border border-white/25 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 text-amber-200 shrink-0" />
+                <span>Lớp học</span>
+              </button>
+              <button
+                onClick={() => onNavigate('student_history')}
+                className="px-4 py-2.5 bg-red-950/40 hover:bg-red-950/60 text-amber-100 rounded-xl text-xs font-bold border border-amber-200/25 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Lịch sử & Năng lực</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right 4 cols: Personal Progress Bento Card with Lightweight SVG Score Ring */}
+        <div className="xl:col-span-4 bg-white rounded-2xl sm:rounded-3xl border border-amber-200/80 p-5 shadow-xs flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">Phong độ học tập</h2>
+              <p className="text-xs text-slate-500">Tổng hợp điểm & tiến độ của bạn</p>
+            </div>
+            <Award className="w-5 h-5 text-amber-500" />
+          </div>
+
+          <div className="flex items-center gap-4">
+            {/* Pure SVG Score Gauge (0ms GPU cost) */}
+            <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+              <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="34" stroke="#FEF3C7" strokeWidth="7" fill="none" />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="34"
+                  stroke={avgScoreNum >= 8 ? '#10B981' : avgScoreNum >= 5 ? '#F59E0B' : '#DC2626'}
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={loading ? ringCircumference : ringOffset}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-lg font-black text-slate-900 leading-none">{loading ? '—' : avgScore}</span>
+                <span className="text-[10px] font-bold text-slate-400 mt-0.5">/10 đ</span>
+              </div>
+            </div>
+
+            {/* 3 Mini Stats */}
+            <div className="flex-1 min-w-0 space-y-2">
+              <div className="flex items-center justify-between text-xs px-3 py-1.5 rounded-xl bg-amber-50/70 border border-amber-100">
+                <span className="text-slate-600 font-semibold">Đã làm</span>
+                <span className="font-black text-slate-900">{loading ? '—' : `${completedCount} bài`}</span>
+              </div>
+              <div className={`flex items-center justify-between text-xs px-3 py-1.5 rounded-xl border ${pendingAssignments.length > 0 ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50/70 border-emerald-100'}`}>
+                <span className="text-slate-600 font-semibold">Cần làm</span>
+                <span className={`font-black ${pendingAssignments.length > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                  {loading ? '—' : `${pendingAssignments.length} bài`}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-amber-100 flex items-center justify-between gap-2 text-xs">
+            <span className="text-slate-500 font-semibold shrink-0">Thế mạnh:</span>
+            <span className="font-bold text-red-700 truncate" title={strengthTopic}>
+              {loading ? '...' : strengthTopic}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Progress Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white/90 backdrop-blur-md p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between relative overflow-hidden group">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-cyan-50 ring-4 ring-cyan-50/50 text-cyan-600 rounded-2xl flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Target className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Số bài đã làm</div>
-              <div className="text-2xl font-black text-slate-900 mt-0.5">{completedCount} <span className="text-xs font-semibold text-slate-400">bài</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white/90 backdrop-blur-md p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between relative overflow-hidden group">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-emerald-50 ring-4 ring-emerald-50/50 text-emerald-600 rounded-2xl flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Điểm trung bình</div>
-              <div className="text-2xl font-black text-slate-900 mt-0.5">{avgScore} <span className="text-xs font-semibold text-slate-400">/ 10</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white/90 backdrop-blur-md p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between relative overflow-hidden group">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-indigo-50 ring-4 ring-indigo-50/50 text-indigo-600 rounded-2xl flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <TrendingUp className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Chủ đề thế mạnh</div>
-              <div className="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[160px] mt-0.5">{strengthTopic}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Section 1: Assigned Tests (BÀI ÔN TẬP ĐƯỢC GIAO) */}
-      <div className="bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+      {/* 2. ASSIGNED TESTS WITH QUICK FILTER TABS */}
+      <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-amber-200/80 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-amber-100">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-rose-50 text-rose-600 rounded-2xl ring-4 ring-rose-50/50">
+            <div className="p-2.5 bg-red-50 text-red-600 rounded-xl">
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">Bài ôn tập & Kiểm tra được giao</h2>
-              <p className="text-xs text-slate-500 font-medium">Các bài kiểm tra từ giáo viên phụ trách lớp</p>
+              <h2 className="text-sm sm:text-base font-extrabold text-slate-900">Bài ôn tập & Kiểm tra được giao</h2>
+              <p className="text-xs text-slate-500">Ưu tiên hiển thị các bài chưa hoàn thành lên đầu</p>
             </div>
+          </div>
+
+          {/* Quick Filter Pills */}
+          <div className="flex items-center gap-1.5 bg-amber-50/80 p-1 rounded-xl border border-amber-200/70 self-start sm:self-auto">
+            {[
+              { id: 'ALL' as const, label: `Tất cả (${sortedAssignments.length})` },
+              { id: 'PENDING' as const, label: `Cần làm (${pendingAssignments.length})` },
+              { id: 'DONE' as const, label: 'Đã nộp' },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setAssignmentFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  assignmentFilter === tab.id
+                    ? 'bg-red-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-red-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {assignments.length === 0 ? (
-          <div className="p-8 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 font-medium">
-            Hiện tại bạn không có bài kiểm tra nào cần hoàn thành. Bạn có thể tự luyện theo 7 Chương bên dưới.
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[0, 1].map(i => (
+              <div key={i} className="p-5 rounded-2xl border border-amber-100 bg-amber-50/30 animate-pulse space-y-3">
+                <div className="h-4 w-1/3 bg-amber-200/60 rounded" />
+                <div className="h-5 w-3/4 bg-slate-200/80 rounded" />
+                <div className="h-3 w-1/2 bg-slate-200/60 rounded" />
+                <div className="h-9 w-full bg-amber-200/50 rounded-xl" />
+              </div>
+            ))}
+          </div>
+        ) : displayedAssignments.length === 0 ? (
+          <div className="p-8 text-center bg-amber-50/40 rounded-2xl border border-dashed border-amber-200 text-xs sm:text-sm text-slate-500 font-medium">
+            {assignmentFilter === 'PENDING'
+              ? 'Bạn không còn bài kiểm tra nào chưa làm! Hãy tự luyện theo 7 Chương bên dưới nhé.'
+              : 'Chưa có bài kiểm tra nào trong mục này.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {assignments.map(a => {
+            {displayedAssignments.map(a => {
               const studentSubs = submissions.filter(s => s.assignmentId === a.id);
               const attemptsCount = studentSubs.length;
               const hasSubmitted = attemptsCount > 0;
@@ -395,25 +502,31 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
               const isMaxAttemptReached = a.maxAttempts && attemptsCount >= a.maxAttempts;
               const bestScore = studentSubs.length > 0 ? Math.max(...studentSubs.map(s => s.score)) : null;
 
+              const leftStripe = !hasSubmitted && !isEnded
+                ? 'border-l-4 border-l-amber-500 border-amber-200'
+                : hasSubmitted
+                ? 'border-l-4 border-l-emerald-500 border-slate-200'
+                : 'border-l-4 border-l-slate-300 border-slate-200';
+
               return (
                 <div
                   key={a.id}
-                  className="p-5 bg-white border border-slate-200/80 rounded-2xl flex flex-col justify-between hover:border-cyan-300 hover:shadow-md transition-all shadow-xs group"
+                  className={`p-4 sm:p-5 bg-white border rounded-2xl flex flex-col justify-between hover:border-red-300 transition-colors shadow-xs group ${leftStripe}`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <div className="flex items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-cyan-50 text-cyan-800 border border-cyan-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-red-50 text-red-800 border border-red-200 max-w-[170px] truncate">
                           {a.className}
                         </span>
                         {hasSubmitted && (
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-800 border border-emerald-200">
-                             Đã làm {attemptsCount} lần ({bestScore}/10)
+                             Đã nộp ({bestScore}/10)
                           </span>
                         )}
                         {!hasSubmitted && !isEnded && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
-                            Chưa làm
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-red-800 border border-amber-300">
+                            Cần làm
                           </span>
                         )}
                         {isEnded && (
@@ -423,16 +536,16 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
                         )}
                       </div>
 
-                      <span className="text-xs font-semibold text-rose-600 flex items-center gap-1">
+                      <span className="text-xs font-semibold text-rose-600 shrink-0">
                         Hạn: {a.endAt ? a.endAt.split('T')[0] : a.deadline}
                       </span>
                     </div>
 
-                    <h3 className="text-sm font-bold text-slate-900 mb-1 group-hover:text-cyan-600 transition-colors">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 mb-1 group-hover:text-red-700 transition-colors">
                       {a.title}
                     </h3>
                     <p className="text-xs text-slate-500 mb-4">
-                      Thời gian: {a.durationMinutes === 0 ? 'Tự do' : `${a.durationMinutes} phút`} • Giáo viên: {a.teacherName} • Số lần: {a.maxAttempts > 10 ? 'Không giới hạn' : `${a.maxAttempts} lần`}
+                      {a.durationMinutes === 0 ? 'Tự do' : `${a.durationMinutes} phút`} • GV: {a.teacherName} • {a.maxAttempts > 10 ? 'Không giới hạn' : `${a.maxAttempts} lần`}
                     </p>
                   </div>
 
@@ -440,7 +553,7 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
                     {isMaxAttemptReached ? (
                       <button
                         onClick={() => onNavigate('student_history')}
-                        className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 uppercase tracking-wide cursor-pointer"
+                        className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 uppercase tracking-wide cursor-pointer"
                       >
                         <Award className="w-3.5 h-3.5" />
                         <span>Xem lại kết quả ({bestScore}/10)</span>
@@ -448,7 +561,7 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
                     ) : isEnded ? (
                       <button
                         disabled
-                        className="w-full py-2.5 bg-slate-200 text-slate-400 rounded-full text-xs font-bold flex items-center justify-center gap-2 uppercase tracking-wide cursor-not-allowed"
+                        className="w-full py-2.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold flex items-center justify-center gap-2 uppercase tracking-wide cursor-not-allowed"
                       >
                         <Lock className="w-3.5 h-3.5" />
                         <span>Đã hết thời gian nộp bài</span>
@@ -456,7 +569,7 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
                     ) : (
                       <button
                         onClick={() => handleOpenPreflight(a)}
-                        className="w-full py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white rounded-full text-xs font-bold shadow-md shadow-cyan-600/20 transition-all flex items-center justify-center gap-2 uppercase tracking-wide cursor-pointer hover:scale-[1.01]"
+                        className="w-full py-2.5 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white rounded-full text-xs font-bold shadow-md shadow-red-600/20 transition-all flex items-center justify-center gap-2 uppercase tracking-wide cursor-pointer hover:scale-[1.01]"
                       >
                         <Play className="w-3.5 h-3.5 fill-white" />
                         <span>{hasSubmitted ? 'LÀM LẠI BÀI THI' : 'VÀO LÀM BÀI NGAY'}</span>
@@ -597,7 +710,7 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
                     onClick={() => {
                       onStartPractice(`chapter-practice:${normId}:${questionCount}`, undefined, normId);
                     }}
-                    className={`w-full py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 uppercase tracking-wide cursor-pointer shadow-xs hover:shadow-md hover:scale-[1.01]`}
+                    className={`w-full py-2.5 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white rounded-full text-xs font-bold transition-colors flex items-center justify-center gap-1.5 uppercase tracking-wide cursor-pointer shadow-xs`}
                   >
                     <Play className="w-3.5 h-3.5 fill-white" />
                     <span>Bắt đầu Luyện tập ({questionCount} câu)</span>
@@ -692,7 +805,7 @@ export const StudentHomeView: React.FC<StudentHomeViewProps> = ({ onStartPractic
                   <div>
                     <button
                       onClick={() => onStartPractice(s.id, undefined, s.chapterId)}
-                      className="w-full py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 uppercase tracking-wide cursor-pointer shadow-xs hover:shadow-md hover:scale-[1.01]"
+                      className="w-full py-2.5 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white rounded-full text-xs font-bold transition-colors flex items-center justify-center gap-1.5 uppercase tracking-wide cursor-pointer shadow-xs"
                     >
                       <Play className="w-3.5 h-3.5 fill-white" />
                       <span>Vào làm đề thi này</span>

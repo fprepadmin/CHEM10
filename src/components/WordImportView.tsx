@@ -640,6 +640,7 @@ export const WordImportView: React.FC<WordImportViewProps> = ({ onNavigate, pres
     switch (type) {
       case 'multiple_choice': return 'Trắc nghiệm 4 lựa chọn';
       case 'true_false': return 'Đúng / Sai 4 ý';
+      case 'fill_in_blank': return 'Điền khuyết';
       case 'short_answer': return 'Trả lời ngắn';
       case 'calculation': return 'Bài toán tính toán';
       case 'equation_balance': return 'Cân bằng PTHH';
@@ -1036,7 +1037,7 @@ export const WordImportView: React.FC<WordImportViewProps> = ({ onNavigate, pres
           </div>
 
           {/* Auto Create Exam Box */}
-          <div className="p-4 bg-gradient-to-r from-cyan-50 to-blue-50 border border-cyan-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-4 bg-gradient-to-r from-red-50 to-amber-50 border border-amber-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <input
                 type="checkbox"

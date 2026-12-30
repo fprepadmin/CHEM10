@@ -1,11 +1,11 @@
 {
-  "projectId": "",
-  "appId": "",
-  "apiKey": "",
-  "authDomain": "",
+  "projectId": "chem10-comuoi",
+  "appId": "1:380204130675:web:8e6022d6afdee657f46506",
+  "apiKey": "AIzaSyDcrTfbsM8J8e-OBMy72fkO-yPkbS8c-Os",
+  "authDomain": "chem10-comuoi.firebaseapp.com",
   "firestoreDatabaseId": "",
-  "storageBucket": "",
-  "messagingSenderId": "",
+  "storageBucket": "chem10-comuoi.firebasestorage.app",
+  "messagingSenderId": "380204130675",
   "measurementId": "",
   "recaptchaSiteKey": ""
 }

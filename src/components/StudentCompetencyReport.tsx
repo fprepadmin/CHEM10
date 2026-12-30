@@ -108,7 +108,7 @@ export const StudentCompetencyReport: React.FC<StudentCompetencyReportProps> = (
   return (
     <div className="space-y-6 animate-fade-in text-slate-900">
       {/* Top Banner with Student Info & Overall Pedagogical Evaluation */}
-      <div className="bg-gradient-to-br from-cyan-600 via-blue-600 to-slate-900 rounded-2xl p-6 sm:p-7 text-white relative overflow-hidden shadow-lg shadow-cyan-600/10">
+      <div className="bg-gradient-to-br from-red-700 via-rose-600 to-amber-600 rounded-2xl p-5 sm:p-7 text-white relative overflow-hidden shadow-md">
         <div className="relative z-10 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-xs border border-white/20 rounded-full text-cyan-200 text-[11px] font-bold uppercase tracking-wider">
@@ -228,7 +228,7 @@ export const StudentCompetencyReport: React.FC<StudentCompetencyReportProps> = (
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-800/40 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center text-white shadow-sm">
                 <Bot className="w-5 h-5" />
               </div>
               <div>
@@ -251,7 +251,7 @@ export const StudentCompetencyReport: React.FC<StudentCompetencyReportProps> = (
               <button
                 onClick={handleGenerateAiAssessment}
                 disabled={loadingAi}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs shadow-md shadow-cyan-500/25 flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-bold text-xs shadow-sm flex items-center gap-2 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loadingAi ? (
                   <>

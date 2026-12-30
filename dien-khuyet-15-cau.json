@@ -1,0 +1,197 @@
+{
+  "title": "Đề ôn tập tổng hợp 21 câu Hóa học 10 (Điền khuyết, Đúng/Sai, Tự luận)",
+  "description": "21 câu hỏi tổng hợp Chương 1, Chương 2, Chương 3 Hóa học 10 (GDPT 2018)",
+  "durationMinutes": 35,
+  "chapterId": "chuong-1",
+  "grade": 10,
+  "questions": [
+    {
+      "content": "Trong nguyên tử, hạt mang điện tích dương là (1) ___, hạt không mang điện là (2) ___.",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-1",
+      "correctAnswer": ["proton|p", "neutron|n"],
+      "explanation": "Trong hạt nhân nguyên tử, proton (p) mang điện tích dương (+1) và neutron (n) không mang điện."
+    },
+    {
+      "content": "Một nguyên tử có $17$ proton và $18$ neutron. Số khối của nguyên tử này là ___.",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-1",
+      "correctAnswer": "35",
+      "explanation": "Số khối $A = Z + N = 17 + 18 = 35$."
+    },
+    {
+      "content": "Nguyên tử của nguyên tố nitrogen có $7$ electron và $7$ neutron. Số khối nguyên tử nitrogen là ___.",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-1",
+      "correctAnswer": "14",
+      "explanation": "Vì nguyên tử trung hòa điện nên số proton $Z = E = 7$. Số khối $A = Z + N = 7 + 7 = 14$."
+    },
+    {
+      "content": "Phân lớp $3p$ chứa tối đa ___ electron.",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-1",
+      "correctAnswer": "6",
+      "explanation": "Phân lớp $p$ gồm $3$ orbital (AO), mỗi AO chứa tối đa $2$ electron nên phân lớp $3p$ chứa tối đa $6$ electron."
+    },
+    {
+      "content": "Trong một nhóm A (trừ nhóm VIIIA), theo chiều tăng dần của điện tích hạt nhân, bán kính nguyên tử ___.",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-2",
+      "correctAnswer": "tăng dần|tăng",
+      "explanation": "Trong một nhóm A, đi từ trên xuống dưới (điện tích hạt nhân tăng dần), số lớp electron tăng dần nên bán kính nguyên tử tăng dần."
+    },
+    {
+      "content": "Trong một chu kì, theo chiều tăng dần của điện tích hạt nhân, tính kim loại của các nguyên tố ___.",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-2",
+      "correctAnswer": "giảm dần|giảm",
+      "explanation": "Trong một chu kì, đi từ trái sang phải (điện tích hạt nhân tăng dần), bán kính nguyên tử giảm, khả năng nhường electron giảm nên tính kim loại giảm dần."
+    },
+    {
+      "content": "Theo quy tắc octet, nguyên tử sodium ($Z = 11$) có xu hướng (1) ___ $1$ electron để đạt cấu hình electron bền vững của khí hiếm (2) ___.",
+      "type": "fill_in_blank",
+      "level": "thong_hieu",
+      "chapterId": "chuong-3",
+      "correctAnswer": ["nhường", "Ne|neon"],
+      "explanation": "Nguyên tử Na ($Z = 11$: $1s^2 2s^2 2p^6 3s^1$) có $1$ electron lớp ngoài cùng nên có xu hướng nhường $1$ electron để đạt cấu hình bền vững $1s^2 2s^2 2p^6$ của khí hiếm neon (Ne)."
+    },
+    {
+      "content": "Nguyên tử $M$ có điện tích hạt nhân là $+11$ và số khối là $23$. Số hạt neutron trong nguyên tử $M$ là ___.",
+      "type": "fill_in_blank",
+      "level": "thong_hieu",
+      "chapterId": "chuong-1",
+      "correctAnswer": "12",
+      "explanation": "Điện tích hạt nhân $+11 \\Rightarrow Z = 11$. Số hạt neutron $N = A - Z = 23 - 11 = 12$."
+    },
+    {
+      "content": "Nguyên tử $X$ có $Z = 15$. Ở trạng thái cơ bản, số electron độc thân của nguyên tử $X$ là ___.",
+      "type": "fill_in_blank",
+      "level": "thong_hieu",
+      "chapterId": "chuong-1",
+      "correctAnswer": "3",
+      "explanation": "Cấu hình electron của $X$ ($Z = 15$): $1s^2 2s^2 2p^6 3s^2 3p^3$. Theo quy tắc Hund, $3$ electron ở phân lớp $3p$ phân bố vào $3$ AO khác nhau nên có $3$ electron độc thân."
+    },
+    {
+      "content": "Nguyên tố $Y$ có số hiệu nguyên tử là $16$. Trong bảng tuần hoàn, nguyên tố $Y$ thuộc chu kì (1) ___, nhóm (2) ___.",
+      "type": "fill_in_blank",
+      "level": "thong_hieu",
+      "chapterId": "chuong-2",
+      "correctAnswer": ["3", "VIA|VI A"],
+      "explanation": "Cấu hình electron của $Y$ ($Z = 16$): $1s^2 2s^2 2p^6 3s^2 3p^4$. Nguyên tử có $3$ lớp electron nên thuộc chu kì $3$, có $6$ electron hóa trị ở phân lớp $s, p$ nên thuộc nhóm VIA."
+    },
+    {
+      "content": "Cho mô hình tinh thể muối ăn ($NaCl$). Trong tinh thể muối ăn, mỗi ion sodium được bao quanh bởi (1) ___ ion chloride gần nhất; liên kết giữa các ion trái dấu này gọi là liên kết (2) ___.",
+      "type": "fill_in_blank",
+      "level": "thong_hieu",
+      "chapterId": "chuong-3",
+      "correctAnswer": ["6", "ion"],
+      "explanation": "Trong tinh thể muối ăn $NaCl$, mỗi ion $Na^+$ được bao quanh bởi $6$ ion $Cl^-$ gần nhất (và ngược lại). Lực hút tĩnh điện giữa các ion trái dấu tạo nên liên kết ion."
+    },
+    {
+      "content": "Khi phân tích phổ khối lượng MS của một mẫu có chứa nguyên tố $Y$ thu được kết quả nguyên tử khối trung bình xấp xỉ $69,8\\text{ amu}$. Hình phổ khối lượng cho thấy $Y_2$ chiếm $60,1\\%$ và $Y_1$ chiếm $39,9\\%$. Biết số neutron trong hạt nhân $Y_1$ nhiều hơn trong $Y_2$ là hai hạt. Số khối của $Y_1$ là (1) ___ và của $Y_2$ là (2) ___.",
+      "type": "fill_in_blank",
+      "level": "van_dung",
+      "chapterId": "chuong-1",
+      "correctAnswer": ["71", "69"],
+      "explanation": "Vì $Y_1$ nhiều hơn $Y_2$ hai neutron nên $A_1 = A_2 + 2$. Ta có $\\bar{A} = \\frac{39,9(A_2 + 2) + 60,1 A_2}{100} = 69,8 \\Rightarrow A_2 + 0,798 = 69,8 \\Rightarrow A_2 = 69$ và $A_1 = 71$."
+    },
+    {
+      "content": "Nguyên tử của nguyên tố $X$ có tổng số hạt cơ bản là $52$. Trong nguyên tử $X$, số hạt mang điện nhiều hơn số hạt không mang điện là $16$. $X$ thuộc chu kì (1) ___, nhóm (2) ___ trong bảng tuần hoàn.",
+      "type": "fill_in_blank",
+      "level": "van_dung",
+      "chapterId": "chuong-2",
+      "correctAnswer": ["3", "VIIA|VII A"],
+      "explanation": "Ta có hệ phương trình: $2Z + N = 52$ và $2Z - N = 16 \\Rightarrow Z = 17, N = 18$. Cấu hình electron: $1s^2 2s^2 2p^6 3s^2 3p^5 \\Rightarrow X$ thuộc chu kì $3$, nhóm VIIA."
+    },
+    {
+      "content": "Hợp chất ion $A$ có các tính chất sau: ở thể rắn trong điều kiện thường, nhiệt độ nóng chảy cao, dễ tan trong nước tạo dung dịch dẫn điện được. Hãy nêu tên hoặc công thức của một hợp chất $A$: ___.",
+      "type": "fill_in_blank",
+      "level": "thong_hieu",
+      "chapterId": "chuong-3",
+      "correctAnswer": "NaCl|KCl|MgCl2|CaCl2|Na2O|sodium chloride|muối ăn",
+      "explanation": "Ví dụ tiêu biểu của hợp chất ion là muối ăn $NaCl$ (sodium chloride), ngoài ra có thể kể đến $KCl, MgCl_2, CaCl_2...$"
+    },
+    {
+      "content": "Nguyên tố $R$ thuộc nhóm VIA. Trong oxide cao nhất của $R$, nguyên tố oxygen chiếm $60\\%$ về khối lượng. Công thức oxide cao nhất của $R$ là ___ ($S = 32, O = 16$).",
+      "type": "fill_in_blank",
+      "level": "van_dung",
+      "chapterId": "chuong-2",
+      "correctAnswer": "SO3",
+      "explanation": "$R$ thuộc nhóm VIA nên công thức oxide cao nhất là $RO_3$. Ta có $\\frac{48}{M_R + 48} = 0,6 \\Rightarrow M_R = 32$ (S). Công thức oxide cao nhất là $SO_3$."
+    },
+    {
+      "content": "Nguyên tố oxygen ($Z = 8$) là nguyên tố phi kim quan trọng, cần thiết cho sự sống và sự cháy. Xét nguyên tử oxygen ở trạng thái cơ bản:",
+      "type": "true_false",
+      "level": "thong_hieu",
+      "chapterId": "chuong-1",
+      "options": [
+        { "id": "a", "statement": "Cấu hình electron của nguyên tử oxygen là $1s^2 2s^2 2p^4$.", "isCorrect": true },
+        { "id": "b", "statement": "Nguyên tử oxygen có $6$ electron hóa trị và $2$ electron độc thân.", "isCorrect": true },
+        { "id": "c", "statement": "Sơ đồ biểu diễn các electron ở lớp ngoài cùng của nguyên tử oxygen (phân lớp $2p^4$ ghép đôi hết vào $2$ orbital, còn $1$ orbital trống) như hình vẽ là đúng.", "isCorrect": false },
+        { "id": "d", "statement": "Oxygen thuộc nguyên tố $s$ vì có $2$ electron ở phân lớp $2s$.", "isCorrect": false }
+      ],
+      "correctAnswer": { "a": true, "b": true, "c": false, "d": false },
+      "explanation": "a) Đúng ($Z = 8 \\Rightarrow 1s^2 2s^2 2p^4$). b) Đúng (6e lớp ngoài cùng, phân lớp $2p^4$ có 1 cặp ghép đôi và 2e độc thân). c) Sai vì vi phạm quy tắc Hund (phân lớp $2p^4$ phải điền vào cả 3 orbital, không còn orbital trống). d) Sai vì electron cuối cùng điền vào phân lớp $2p$ nên oxygen thuộc nguyên tố $p$."
+    },
+    {
+      "content": "Cho bảng bán kính nguyên tử và độ âm điện của các nguyên tố chu kì 3:",
+      "imageUrl": "https://res.cloudinary.com/de1osc5cg/image/upload/v1798011788/qnkntsxo2zfs5nhfxzka.png",
+      "type": "true_false",
+      "level": "thong_hieu",
+      "chapterId": "chuong-2",
+      "options": [
+        { "id": "a", "statement": "Trong chu kì 3, theo chiều từ $Na$ đến $Cl$, bán kính nguyên tử giảm dần.", "isCorrect": true },
+        { "id": "b", "statement": "Bán kính nguyên tử giảm dần là do số lớp electron giảm dần từ $Na$ đến $Cl$.", "isCorrect": false },
+        { "id": "c", "statement": "Tính kim loại của $Mg$ mạnh hơn tính kim loại của $Al$.", "isCorrect": true },
+        { "id": "d", "statement": "Tính phi kim của $Si$ mạnh hơn tính phi kim của $S$.", "isCorrect": false }
+      ],
+      "correctAnswer": { "a": true, "b": false, "c": true, "d": false },
+      "explanation": "a) Đúng (giảm từ 186 pm xuống 99 pm). b) Sai vì cùng chu kì 3 nên đều có 3 lớp electron; bán kính giảm do điện tích hạt nhân tăng làm tăng lực hút với electron lớp ngoài cùng. c) Đúng (trong cùng chu kì, tính kim loại giảm dần từ trái sang phải: $Mg > Al$). d) Sai (trong cùng chu kì, tính phi kim tăng dần từ trái sang phải: $S > Si$)."
+    },
+    {
+      "content": "Nguyên tố $X$ và $Y$ cùng thuộc chu kì 3; $X$ thuộc nhóm IA, $Y$ thuộc nhóm VIA.",
+      "type": "true_false",
+      "level": "thong_hieu",
+      "chapterId": "chuong-2",
+      "options": [
+        { "id": "a", "statement": "Oxide cao nhất của $X$ có công thức $X_2O$.", "isCorrect": true },
+        { "id": "b", "statement": "Oxide cao nhất của $Y$ có công thức $YO_2$.", "isCorrect": false },
+        { "id": "c", "statement": "Oxide cao nhất của $X$ có tính base, oxide cao nhất của $Y$ có tính acid.", "isCorrect": true },
+        { "id": "d", "statement": "Độ âm điện của $X$ lớn hơn độ âm điện của $Y$.", "isCorrect": false }
+      ],
+      "correctAnswer": { "a": true, "b": false, "c": true, "d": false },
+      "explanation": "a) Đúng ($X$ thuộc nhóm IA nên hóa trị cao nhất với O là I $\\Rightarrow X_2O$). b) Sai ($Y$ thuộc nhóm VIA nên công thức oxide cao nhất là $YO_3$). c) Đúng ($X$ là kim loại $Na \\Rightarrow Na_2O$ có tính base; $Y$ là phi kim $S \\Rightarrow SO_3$ có tính acid). d) Sai (trong cùng chu kì 3, độ âm điện tăng dần từ trái sang phải nên $\\chi_X < \\chi_Y$)."
+    },
+    {
+      "content": "Cho hình ảnh ô nguyên tố của $Na$ và $Cl$:\na) Số hiệu nguyên tử của $Na$ là (1) ___ và của $Cl$ là (2) ___.\nb) Nguyên tố $Na$ thuộc loại (3) ___, nguyên tố $Cl$ thuộc loại (4) ___.",
+      "imageUrl": "https://res.cloudinary.com/de1osc5cg/image/upload/v1798012425/qdvva2er3vsgaunbedjn.webp",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-2",
+      "correctAnswer": ["11", "17", "kim loại", "phi kim"],
+      "explanation": "a) Từ ô nguyên tố: số hiệu nguyên tử (số thứ tự) của $Na$ là $11$ và của $Cl$ là $17$. b) $Na$ có $1$ electron lớp ngoài cùng ($ns^1$) nên là kim loại; $Cl$ có $7$ electron lớp ngoài cùng ($ns^2np^5$) nên là phi kim."
+    },
+    {
+      "content": "Cho vị trí các nguyên tố $X, Y, Z$ trong bảng tuần hoàn rút gọn: $X$ (chu kì 2, nhóm VIA), $Y$ (chu kì 2, nhóm VIIA), $Z$ (chu kì 3, nhóm VIA). Hãy điền từ thích hợp vào đoạn nhận xét sau:\nNguyên tố $X$ và $Y$ thuộc cùng một (1) ___, nên độ âm điện của nguyên tố $X$ (2) ___ nguyên tố $Y$.\nNguyên tố $X$ và $Z$ thuộc cùng một (3) ___, nên độ âm điện của nguyên tố $X$ (4) ___ nguyên tố $Z$.\nTừ hai nhận xét trên, thứ tự tăng dần của độ âm điện là: (5) ___.",
+      "type": "fill_in_blank",
+      "level": "van_dung",
+      "chapterId": "chuong-2",
+      "correctAnswer": ["chu kì", "nhỏ hơn|<", "nhóm|nhóm A", "lớn hơn|>", "Z < X < Y|Z, X, Y"],
+      "explanation": "$X$ và $Y$ cùng chu kì 2 nên theo chiều tăng $Z$, độ âm điện tăng dần $\\Rightarrow \\chi_X < \\chi_Y$. $X$ và $Z$ cùng nhóm VIA nên theo chiều tăng $Z$, độ âm điện giảm dần $\\Rightarrow \\chi_X > \\chi_Z$. Vậy thứ tự tăng dần độ âm điện là $Z < X < Y$."
+    },
+    {
+      "content": "Hãy vận dụng quy tắc octet để giải thích và biểu diễn sự hình thành liên kết trong phân tử $O_2$. Cho $O$ ($Z = 8$).",
+      "type": "essay",
+      "level": "van_dung",
+      "chapterId": "chuong-3",
+      "correctAnswer": "O=O",
+      "explanation": "Nguyên tử $O$ ($Z = 8$: $1s^2 2s^2 2p^4$) có $6$ electron lớp ngoài cùng, thiếu $2$ electron để đạt cấu hình bền vững (octet). Khi hình thành phân tử $O_2$, mỗi nguyên tử $O$ góp chung $2$ electron tạo thành $2$ cặp electron dùng chung (liên kết cộng hóa trị không phân cực, liên kết đôi): $:O::O:$ hay $O=O$."
+    }
+  ]
+}

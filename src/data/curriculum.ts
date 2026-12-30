@@ -3,7 +3,8 @@ import { Chapter, Lesson, Question } from '../types';
 export const ADMIN_EMAILS = [
   'thongtnmfct31178@gmail.com', 
   'muoint@fpt.edu.vn',
-  'phuonglv9@fpt.edu.vn'
+  'phuonglv9@fpt.edu.vn',
+  'nguyenht22@fpt.edu.vn'
 ];
 export const ADMIN_EMAIL = 'thongtnmfct31178@gmail.com';
 

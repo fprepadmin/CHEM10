@@ -59,9 +59,10 @@ export function normalizeCognitiveLevel(levelStr?: any): CognitiveLevel {
 export function normalizeQuestionType(typeStr?: any): QuestionType {
   if (!typeStr) return 'multiple_choice';
   const str = String(typeStr).toLowerCase().trim().replace(/[\s_-]+/g, '');
-  if (str.includes('truefalse') || str.includes('dung_sai') || str.includes('dungsai') || str === 'tf') return 'true_false';
+  if (str.includes('truefalse') || str.includes('dungsai') || str === 'tf') return 'true_false';
+  if (str.includes('fill') || str.includes('blank') || str.includes('dienkhuyet') || str.includes('cloze') || str === 'dk' || str === 'fib') return 'fill_in_blank';
   if (str.includes('short') || str.includes('ngan') || str.includes('dien') || str.includes('tuluan')) return 'short_answer';
-  if (str.includes('essay') || str.includes('tu_luan')) return 'essay';
+  if (str.includes('essay')) return 'essay';
   if (str.includes('calc') || str.includes('tinh')) return 'calculation';
   return 'multiple_choice';
 }
@@ -155,6 +156,26 @@ function normalizeQuestionItem(
       });
     }
     correctAnswer = tfAnswerMap;
+  } else if (type === 'fill_in_blank') {
+    const rawBlanks = correctAnswer ?? raw.blanks ?? raw.answers ?? raw.answer;
+    if (Array.isArray(rawBlanks)) {
+      const cleaned = rawBlanks.map((v: any) => String(v ?? '').trim()).filter(Boolean);
+      correctAnswer = cleaned.length > 1 ? cleaned : (cleaned[0] || '');
+      if (cleaned.length === 0) {
+        errors.push('Chưa cung cấp đáp án cho các ô điền khuyết.');
+      }
+    } else {
+      const rawStr = String(rawBlanks ?? '').trim();
+      if (rawStr.includes(';')) {
+        const parts = rawStr.split(';').map(s => s.replace(/^\(\d+\)\s*/, '').trim()).filter(Boolean);
+        correctAnswer = parts.length > 1 ? parts : (parts[0] || '');
+      } else {
+        correctAnswer = rawStr;
+      }
+      if (!rawStr) {
+        errors.push('Chưa cung cấp đáp án cho câu hỏi điền khuyết.');
+      }
+    }
   } else if (type === 'short_answer') {
     const ansStr = String(correctAnswer ?? raw.answer ?? '').trim();
     correctAnswer = ansStr;
@@ -368,6 +389,16 @@ Nhiệm vụ của bạn là đọc nội dung tài liệu Hóa học 10 (từ P
       "correctAnswer": "A",
       "explanation": "Lời giải chi tiết và hướng dẫn giải (hỗ trợ LaTeX $...$)",
       "explanationImageUrl": ""
+    },
+    {
+      "content": "Trong hạt nhân nguyên tử, hạt mang điện tích dương là (1) ___ và hạt không mang điện là (2) ___.",
+      "imageUrl": "",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "chapterId": "chuong-1",
+      "lessonId": "bai-1",
+      "correctAnswer": ["proton|p", "neutron|n"],
+      "explanation": "Hạt nhân nguyên tử gồm proton (điện tích +1) và neutron (không mang điện)."
     }
   ]
 }
@@ -391,7 +422,9 @@ Nhiệm vụ của bạn là đọc nội dung tài liệu Hóa học 10 (từ P
    - "single_choice" (Trắc nghiệm 1 đáp án đúng - correctAnswer: "A" / "B" / "C" / "D")
    - "multiple_choice" (Trắc nghiệm nhiều đáp án - correctAnswer: ["A", "C"])
    - "true_false" (Đúng/Sai - options gồm 4 ý a,b,c,d; correctAnswer: {"a": true, "b": false, "c": true, "d": true})
-   - "short_answer" (Điền khuyết / Trả lời ngắn - correctAnswer: "giá trị số hoặc chuỗi")
+   - "fill_in_blank" (Điền khuyết — QUY TẮC CHUẨN: chuyển mọi dấu chấm lửng ".........", "....(1)....", "....(2)...." trong tài liệu thành "___" hoặc "(1) ___", "(2) ___"; nếu 1 chỗ trống thì correctAnswer là chuỗi VD: "35", nếu nhiều chỗ trống thì correctAnswer là mảng theo đúng thứ tự VD: ["proton|p", "neutron|n"]; có thể dùng dấu "|" ngăn cách các đáp án đồng nghĩa được chấp nhận)
+   - "short_answer" (Trả lời ngắn - correctAnswer: "giá trị số hoặc chuỗi")
+   - "essay" (Tự luận - correctAnswer: "đáp án gợi ý ngắn gọn")
 4. **Công thức Hóa học & Toán học (LaTeX/KaTeX)**:
    - Tất cả ký hiệu hóa học, số mũ, chỉ số dưới, phương trình phản ứng ĐỀU ĐƯỢC BỌC TRONG CẶP DẤU $.
    - Ví dụ: "$H_2SO_4$", "$Fe + 2HCl \\rightarrow FeCl_2 + H_2 \\uparrow$", "$\\Delta_r H^0_{298} = -890.3 \\text{ kJ}$", "$1s^2 2s^2 2p^6$".
@@ -449,6 +482,13 @@ Nhiệm vụ của bạn là chuyển đổi trọn vẹn một Đề kiểm tra
       "level": "nhan_biet",
       "correctAnswer": "39",
       "explanation": "$M_K = 39 \\text{ g/mol}$."
+    },
+    {
+      "content": "Trong hạt nhân nguyên tử, hạt mang điện tích dương là (1) ___ và hạt không mang điện là (2) ___.",
+      "type": "fill_in_blank",
+      "level": "nhan_biet",
+      "correctAnswer": ["proton|p", "neutron|n"],
+      "explanation": "Hạt nhân nguyên tử gồm proton (mang điện tích dương +1) và neutron (không mang điện)."
     }
   ]
 }
@@ -456,9 +496,13 @@ Nhiệm vụ của bạn là chuyển đổi trọn vẹn một Đề kiểm tra
 
 ### CÁC QUY TẮC BẮT BUỘC:
 1. Đọc đầy đủ tất cả các câu hỏi trong đề, trích xuất chính xác phương án và đáp án đúng.
-2. Công thức hóa học phải viết bằng LaTeX bọc trong $...$, ví dụ: "$H_2O$", "$CO_2$", "$2Al + 6HCl \\rightarrow 2AlCl_3 + 3H_2 \\uparrow$".
-3. Cung cấp lời giải chi tiết (explanation) để học sinh đối chiếu sau khi thi.
-4. Trả về định dạng JSON thuần túy để nạp trực tiếp vào hệ thống.`;
+2. **Với câu hỏi Điền khuyết ("type": "fill_in_blank")**:
+   - Chuyển mọi dấu chấm lửng \`.........\`, \`....(1)....\`, \`....(2)....\` thành \`___\` (1 chỗ trống) hoặc \`(1) ___\`, \`(2) ___\` (nhiều chỗ trống).
+   - Nếu có 1 chỗ trống: \`"correctAnswer": "đáp án"\` (dùng \`|\` cho đáp án đồng nghĩa, VD: \`"tăng dần|tăng"\`).
+   - Nếu có nhiều chỗ trống: \`"correctAnswer": ["đáp án 1", "đáp án 2", ...]\` theo đúng thứ tự (1), (2), ...
+3. Công thức hóa học phải viết bằng LaTeX bọc trong $...$, ví dụ: "$H_2O$", "$CO_2$", "$2Al + 6HCl \\rightarrow 2AlCl_3 + 3H_2 \\uparrow$".
+4. Cung cấp lời giải chi tiết (explanation) để học sinh đối chiếu sau khi thi.
+5. Trả về định dạng JSON thuần túy để nạp trực tiếp vào hệ thống.`;
 }
 
 /**
@@ -512,6 +556,14 @@ export function getSampleQuestionBankJson(): string {
           ],
           correctAnswer: { "a": true, "b": true, "c": false, "d": true },
           explanation: "Phát biểu c sai vì nguyên tử trung hòa về điện ($số p = số e$)."
+        },
+        {
+          content: "Trong hạt nhân nguyên tử, hạt mang điện tích dương là (1) ___ và hạt không mang điện là (2) ___.",
+          type: "fill_in_blank",
+          level: "nhan_biet",
+          chapterId: "chuong-1",
+          correctAnswer: ["proton|p", "neutron|n"],
+          explanation: "Hạt nhân nguyên tử gồm proton (+1) và neutron (không mang điện)."
         }
       ]
     },
@@ -566,6 +618,13 @@ export function getSampleExamJson(): string {
           level: "nhan_biet",
           correctAnswer: "6",
           explanation: "Số proton bằng số hiệu nguyên tử $Z = 6$."
+        },
+        {
+          content: "Một nguyên tử có $17$ proton và $18$ neutron. Số khối của nguyên tử này là ___.",
+          type: "fill_in_blank",
+          level: "nhan_biet",
+          correctAnswer: "35",
+          explanation: "Số khối $A = Z + N = 17 + 18 = 35$."
         }
       ]
     },

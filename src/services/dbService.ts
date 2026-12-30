@@ -44,6 +44,68 @@ const DELETED_QUESTION_IDS_KEY = 'chem10_deleted_question_ids';
 const CUSTOM_QUESTIONS_STORAGE_KEY = 'chem10_custom_questions_store';
 const CUSTOM_SETS_STORAGE_KEY = 'chem10_custom_sets_store';
 
+// Lightweight in-memory TTL cache & in-flight deduplication to speed up tab switches and initial loads
+interface CacheEntry<T> {
+  data: T;
+  timestamp: number;
+}
+const CACHE_TTL_MS = 30_000;
+const memoryCache = new Map<string, CacheEntry<any>>();
+const inflightRequests = new Map<string, Promise<any>>();
+
+async function withRetry<T>(fn: () => Promise<T>, retries = 1, delayMs = 350): Promise<T> {
+  try {
+    return await fn();
+  } catch (err: any) {
+    const code = err?.code || '';
+    const isTransient =
+      code === 'unavailable' ||
+      code === 'deadline-exceeded' ||
+      code === 'permission-denied' ||
+      code === 'resource-exhausted' ||
+      String(err?.message || '').toLowerCase().includes('network');
+    if (retries > 0 && isTransient) {
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+      return withRetry(fn, retries - 1, delayMs * 2);
+    }
+    throw err;
+  }
+}
+
+async function cachedFetch<T>(key: string, fetcher: () => Promise<T>, ttlMs = CACHE_TTL_MS): Promise<T> {
+  const existing = memoryCache.get(key);
+  if (existing && Date.now() - existing.timestamp < ttlMs) {
+    return existing.data as T;
+  }
+  const inflight = inflightRequests.get(key);
+  if (inflight) {
+    return inflight as Promise<T>;
+  }
+  const promise = withRetry(fetcher)
+    .then((data) => {
+      memoryCache.set(key, { data, timestamp: Date.now() });
+      return data;
+    })
+    .finally(() => {
+      inflightRequests.delete(key);
+    });
+  inflightRequests.set(key, promise);
+  return promise;
+}
+
+export const dbCache = {
+  invalidate(key?: string) {
+    if (!key) {
+      memoryCache.clear();
+      return;
+    }
+    memoryCache.delete(key);
+  },
+  invalidateAll() {
+    memoryCache.clear();
+  }
+};
+
 export function getDeletedQuestionIds(): Set<string> {
   try {
     const raw = typeof window !== 'undefined' ? localStorage.getItem(DELETED_QUESTION_IDS_KEY) : null;
@@ -159,39 +221,43 @@ export const questionService = {
     searchTerm?: string;
   }): Promise<Question[]> {
     try {
-      const qColl = collection(db, 'questions');
-      const snap = await getDocs(qColl);
-      
-      let list: Question[] = [];
-      snap.forEach(d => {
-        list.push({ id: d.id, ...d.data() } as Question);
-      });
-
-      // Attempt to load answerKeys (Allowed for Teachers & Admins)
-      try {
+      let list: Question[] = await cachedFetch('questions_all', async () => {
+        const qColl = collection(db, 'questions');
         const akColl = collection(db, 'answerKeys');
-        const akSnap = await getDocs(akColl);
-        const keysMap = new Map<string, AnswerKey>();
-        akSnap.forEach(d => {
-          keysMap.set(d.id, { id: d.id, ...d.data() } as AnswerKey);
-        });
 
-        // Merge answer keys onto questions
-        list = list.map(q => {
-          const k = keysMap.get(q.id);
+        // Fetch questions and answerKeys in PARALLEL instead of sequentially
+        const [snap, akResult] = await Promise.all([
+          getDocs(qColl),
+          getDocs(akColl).catch(() => {
+            // If not authorized to read answerKeys (e.g. Student role), list remains sanitized
+            console.debug("Note: answerKeys collection read restricted by Security Rules.");
+            return null;
+          })
+        ]);
+
+        const keysMap = new Map<string, AnswerKey>();
+        if (akResult) {
+          akResult.forEach(d => {
+            keysMap.set(d.id, { id: d.id, ...d.data() } as AnswerKey);
+          });
+        }
+
+        const fetched: Question[] = [];
+        snap.forEach(d => {
+          const base = { id: d.id, ...d.data() } as Question;
+          const k = keysMap.get(d.id);
           if (k) {
-            return {
-              ...q,
+            fetched.push({
+              ...base,
               correctAnswer: k.correctAnswer,
               explanation: k.explanation
-            };
+            });
+          } else {
+            fetched.push(base);
           }
-          return q;
         });
-      } catch (err) {
-        // If not authorized to read answerKeys (e.g. Student role), list remains sanitized
-        console.debug("Note: answerKeys collection read restricted by Security Rules.");
-      }
+        return fetched;
+      });
 
       // Merge with locally persisted custom questions
       const localCustom = getLocalCustomQuestions();
@@ -323,6 +389,7 @@ export const questionService = {
   },
 
   async createQuestion(questionData: Omit<Question, 'id'>, batchId?: string): Promise<string> {
+    dbCache.invalidate('questions_all');
     const { correctAnswer, explanation, ...rawQuestion } = questionData as any;
     
     // Explicitly handle imageUrl: ONLY include if non-empty string, NEVER undefined/null/empty
@@ -376,6 +443,7 @@ export const questionService = {
   },
 
   async updateQuestion(id: string, updates: Partial<Question>): Promise<void> {
+    dbCache.invalidate('questions_all');
     const { correctAnswer, explanation, ...rawUpdates } = updates as any;
     
     const baseUpdates: Record<string, any> = {
@@ -438,6 +506,7 @@ export const questionService = {
   },
 
   async deleteQuestion(id: string): Promise<void> {
+    dbCache.invalidate('questions_all');
     if (!id || typeof id !== 'string' || !id.trim()) return;
     const cleanId = id.trim();
     
@@ -670,12 +739,17 @@ export const questionSetService = {
     const localSets = getLocalCustomQuestionSets();
     localSets.forEach(s => setMap.set(s.id, s));
 
-    // 2. Load from Firestore
+    // 2. Load from Firestore (with TTL cache & transient retry)
     try {
-      const snap = await getDocs(collection(db, 'questionSets'));
-      snap.forEach(d => {
-        setMap.set(d.id, { id: d.id, ...d.data() } as QuestionSet);
+      const remoteSets = await cachedFetch('questionSets_all', async () => {
+        const snap = await getDocs(collection(db, 'questionSets'));
+        const arr: QuestionSet[] = [];
+        snap.forEach(d => {
+          arr.push({ id: d.id, ...d.data() } as QuestionSet);
+        });
+        return arr;
       });
+      remoteSets.forEach(s => setMap.set(s.id, s));
     } catch (e) {
       console.error("getSets error:", e);
     }
@@ -685,6 +759,7 @@ export const questionSetService = {
   },
 
   async createSet(setData: Omit<QuestionSet, 'id'>): Promise<string> {
+    dbCache.invalidate('questionSets_all');
     const cleanData = sanitizeFirestoreData({
       ...setData,
       createdAt: new Date().toISOString()
@@ -758,6 +833,7 @@ export const questionSetService = {
 
   async deleteSet(id: string): Promise<boolean> {
     removeLocalCustomQuestionSet(id);
+    dbCache.invalidate('questionSets_all');
     try {
       await deleteDoc(doc(db, 'questionSets', id));
       return true;
@@ -778,15 +854,21 @@ export const questionSetService = {
       });
     }
 
+    dbCache.invalidate('questionSets_all');
     try {
-      await updateDoc(doc(db, 'questionSets', id), sanitizeFirestoreData({
-        ...data,
-        updatedAt: new Date().toISOString()
-      }));
+      await setDoc(
+        doc(db, 'questionSets', id),
+        sanitizeFirestoreData({
+          ...data,
+          updatedAt: new Date().toISOString()
+        }),
+        { merge: true }
+      );
+      dbCache.invalidate('questionSets_all');
       return true;
     } catch (e) {
       console.error("updateSet error:", e);
-      return true;
+      throw e;
     }
   },
 
@@ -826,12 +908,18 @@ const updatedAssignmentOverrides: Record<string, Partial<Assignment>> = {};
 export const assignmentService = {
   async getAssignments(filter?: { teacherEmail?: string; status?: string }): Promise<Assignment[]> {
     try {
-      const snap = await getDocs(collection(db, 'assignments'));
+      const rawList = await cachedFetch('assignments_all', async () => {
+        const snap = await getDocs(collection(db, 'assignments'));
+        const arr: Assignment[] = [];
+        snap.forEach(d => {
+          arr.push({ id: d.id, ...d.data() } as Assignment);
+        });
+        return arr;
+      });
       const list: Assignment[] = [];
-      snap.forEach(d => {
-        if (!deletedAssignmentIds.has(d.id)) {
-          const raw = { id: d.id, ...d.data() } as Assignment;
-          const override = updatedAssignmentOverrides[d.id] || {};
+      rawList.forEach(raw => {
+        if (!deletedAssignmentIds.has(raw.id)) {
+          const override = updatedAssignmentOverrides[raw.id] || {};
           list.push({ ...raw, ...override });
         }
       });
@@ -892,6 +980,7 @@ export const assignmentService = {
   },
 
   async createAssignment(assignment: Omit<Assignment, 'id'>): Promise<string> {
+    dbCache.invalidate('assignments_all');
     const cleanData = {
       ...assignment,
       status: assignment.status || 'ACTIVE',
@@ -899,10 +988,12 @@ export const assignmentService = {
       updatedAt: new Date().toISOString()
     };
     const ref = await addDoc(collection(db, 'assignments'), cleanData);
+    dbCache.invalidate('assignments_all');
     return ref.id;
   },
 
   async updateAssignment(id: string, updates: Partial<Assignment>): Promise<void> {
+    dbCache.invalidate('assignments_all');
     updatedAssignmentOverrides[id] = {
       ...(updatedAssignmentOverrides[id] || {}),
       ...updates,
@@ -914,6 +1005,7 @@ export const assignmentService = {
         ...updates,
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      dbCache.invalidate('assignments_all');
     } catch (e) {
       console.error("updateAssignment firestore error:", e);
     }
@@ -938,6 +1030,7 @@ export const assignmentService = {
   async deleteAssignment(id: string): Promise<void> {
     deletedAssignmentIds.add(id);
     delete updatedAssignmentOverrides[id];
+    dbCache.invalidate('assignments_all');
     try {
       await deleteDoc(doc(db, 'assignments', id));
     } catch (e) {
@@ -1305,7 +1398,7 @@ export const submissionService = {
       studentId: payload.studentId || 'student',
       studentEmail: payload.studentEmail || '',
       studentName: payload.studentName || payload.studentEmail?.split('@')[0] || 'Học sinh',
-      studentClass: payload.studentClass || '10A1',
+      studentClass: payload.studentClass || '',
       attemptNumber: payload.attemptNumber || 1,
       startedAt: new Date(Date.now() - (payload.durationSeconds || 0) * 1000).toISOString(),
       submittedAt: now,
@@ -1434,10 +1527,12 @@ export const submissionService = {
 
   async getAllSubmissions(): Promise<Submission[]> {
     try {
-      const snap = await getDocs(collection(db, 'submissions'));
-      const list: Submission[] = [];
-      snap.forEach(d => list.push({ id: d.id, ...d.data() } as Submission));
-      return list.sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime());
+      return await cachedFetch('submissions_all', async () => {
+        const snap = await getDocs(collection(db, 'submissions'));
+        const list: Submission[] = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() } as Submission));
+        return list.sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime());
+      }, 15_000);
     } catch (e) {
       console.error(e);
       return [];
@@ -1514,11 +1609,13 @@ export const submissionService = {
 export const classService = {
   async getClasses(filter?: { teacherEmail?: string; status?: string }): Promise<ClassRoom[]> {
     try {
-      const snap = await getDocs(collection(db, 'classes'));
-      const list: ClassRoom[] = [];
-      snap.forEach(d => {
-        const item = { id: d.id, ...d.data() } as ClassRoom;
-        list.push(item);
+      const list = await cachedFetch('classes_all', async () => {
+        const snap = await getDocs(collection(db, 'classes'));
+        const arr: ClassRoom[] = [];
+        snap.forEach(d => {
+          arr.push({ id: d.id, ...d.data() } as ClassRoom);
+        });
+        return arr;
       });
 
       let result = list;
@@ -1599,6 +1696,7 @@ export const classService = {
     };
 
     const ref = await addDoc(collection(db, 'classes'), cleanData);
+    dbCache.invalidate('classes_all');
     return ref.id;
   },
 
@@ -1609,6 +1707,7 @@ export const classService = {
         ...updates,
         updatedAt: new Date().toISOString()
       });
+      dbCache.invalidate('classes_all');
     } catch (e) {
       console.error("updateClass error:", e);
       throw e;

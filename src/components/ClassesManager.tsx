@@ -280,12 +280,16 @@ export const ClassesManager: React.FC<ClassesManagerProps> = ({ onNavigate }) =>
   const loadSelectedClassData = async (classRoom: ClassRoom) => {
     setLoadingClassDetails(true);
     try {
-      const [studentList, allAssignments, allSubs, logs] = await Promise.all([
+      const results = await Promise.allSettled([
         classService.getStudentsWithStatsForClass(classRoom.id),
         assignmentService.getAssignments(),
         submissionService.getAllSubmissions(),
         classService.getClassLogs(classRoom.id)
       ]);
+      const studentList = results[0].status === 'fulfilled' ? results[0].value : [];
+      const allAssignments = results[1].status === 'fulfilled' ? results[1].value : [];
+      const allSubs = results[2].status === 'fulfilled' ? results[2].value : [];
+      const logs = results[3].status === 'fulfilled' ? results[3].value : [];
 
       const classAssigns = allAssignments.filter(a => 
         a.classId === classRoom.id || (a.classIds && a.classIds.includes(classRoom.id))
@@ -1446,7 +1450,7 @@ HS1005 | Hoàng Minh Đức | hoangminhduc@fpt.edu.vn`;
                     <div className="space-y-2">
                       <button
                         onClick={handleGenerateClassReport}
-                        className="w-full p-2.5 bg-gradient-to-r from-indigo-50 to-cyan-50 hover:from-indigo-100 hover:to-cyan-100 text-indigo-950 rounded-xl text-xs font-bold flex items-center gap-2 border border-indigo-200/80 transition-colors shadow-2xs"
+                        className="w-full p-2.5 bg-gradient-to-r from-red-50 to-amber-50 hover:from-red-100 hover:to-amber-100 text-red-900 rounded-xl text-xs font-bold flex items-center gap-2 border border-indigo-200/80 transition-colors shadow-2xs"
                       >
                         <Sparkles className="w-4 h-4 text-cyan-600" />
                         <span>✨ Báo cáo chất lượng lớp học AI (GPT-OSS-120B)</span>
@@ -1515,7 +1519,7 @@ HS1005 | Hoàng Minh Đức | hoangminhduc@fpt.edu.vn`;
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={handleGenerateBatchComments}
-                    className="px-4 py-2 bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 uppercase tracking-wide transition-all cursor-pointer"
+                    className="px-4 py-2 bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 uppercase tracking-wide transition-all cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>✨ AI Nhận xét học bạ cả lớp</span>
@@ -1682,7 +1686,7 @@ HS1005 | Hoàng Minh Đức | hoangminhduc@fpt.edu.vn`;
                                 <button
                                   onClick={() => handleViewStudentSubmissions(s, 'COMPETENCY')}
                                   title="Đánh giá năng lực AI & Soạn nhận xét học bạ"
-                                  className="px-2.5 py-1 bg-gradient-to-r from-cyan-50 to-indigo-50 hover:from-cyan-100 hover:to-indigo-100 text-indigo-700 hover:text-indigo-900 rounded-lg text-[11px] font-bold flex items-center gap-1 border border-indigo-200 shadow-2xs transition-all cursor-pointer"
+                                  className="px-2.5 py-1 bg-gradient-to-r from-red-50 to-amber-50 hover:from-red-100 hover:to-amber-100 text-red-700 hover:text-red-900 rounded-lg text-[11px] font-bold flex items-center gap-1 border border-indigo-200 shadow-2xs transition-all cursor-pointer"
                                 >
                                   <Sparkles className="w-3 h-3 text-cyan-600" />
                                   <span className="hidden sm:inline">AI Đánh giá</span>
@@ -1836,7 +1840,7 @@ HS1005 | Hoàng Minh Đức | hoangminhduc@fpt.edu.vn`;
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleGenerateClassReport}
-                      className="px-3.5 py-1.5 bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 uppercase tracking-wide transition-all cursor-pointer"
+                      className="px-3.5 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 uppercase tracking-wide transition-all cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>✨ Báo cáo chất lượng AI</span>
@@ -3258,7 +3262,7 @@ HS1005 | Hoàng Minh Đức | hoangminhduc@fpt.edu.vn`;
             <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between shrink-0 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
                   <Bot className="w-5 h-5" />
                 </div>
                 <div>
@@ -3510,7 +3514,7 @@ HS1005 | Hoàng Minh Đức | hoangminhduc@fpt.edu.vn`;
             <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between shrink-0 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
                   <MessageSquareQuote className="w-5 h-5" />
                 </div>
                 <div>

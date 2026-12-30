@@ -596,6 +596,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({ onNavigate, 
     switch (type) {
       case 'multiple_choice': return 'Trắc nghiệm 4 lựa chọn';
       case 'true_false': return 'Đúng / Sai 4 ý';
+      case 'fill_in_blank': return 'Điền khuyết';
       case 'short_answer': return 'Trả lời ngắn';
       case 'essay': return 'Tự luận';
       case 'calculation': return 'Bài toán tính toán';
@@ -719,7 +720,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({ onNavigate, 
           <button
             id="btn-json-import"
             onClick={() => onNavigate('json_import', { mode: 'bank', initialChapterId: activeChapterId || 'chuong-1' })}
-            className="px-3.5 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 uppercase tracking-wide transition-all"
+            className="px-3.5 py-2 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm uppercase tracking-wide transition-colors"
           >
             <FileCode className="w-3.5 h-3.5 text-cyan-200" />
             <span>Nhập JSON</span>
@@ -1255,7 +1256,8 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({ onNavigate, 
                   <option value="">Tất cả dạng câu</option>
                   <option value="multiple_choice">Trắc nghiệm 4 lựa chọn</option>
                   <option value="true_false">Đúng / Sai 4 ý</option>
-                  <option value="short_answer">Trả lời ngắn</option>
+                  <option value="fill_in_blank">Điền khuyết</option>
+                <option value="short_answer">Trả lời ngắn</option>
                   <option value="essay">Tự luận</option>
                   <option value="calculation">Bài toán tính toán</option>
                   <option value="equation_balance">Cân bằng PTHH</option>
@@ -1575,7 +1577,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({ onNavigate, 
                     )}
 
                     {/* Correct Answer Display for Short Answer / Calculation */}
-                    {(q.type === 'short_answer' || q.type === 'calculation' || q.type === 'equation_balance' || q.type === 'identification' || q.type === 'essay') && (
+                    {(q.type === 'short_answer' || q.type === 'fill_in_blank' || q.type === 'calculation' || q.type === 'equation_balance' || q.type === 'identification' || q.type === 'essay') && (
                       <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-900 mb-4 font-mono">
                         <strong>Đáp án chuẩn:</strong> {Array.isArray(q.correctAnswer) ? q.correctAnswer.join(', ') : String(q.correctAnswer)}
                       </div>

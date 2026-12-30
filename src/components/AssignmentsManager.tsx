@@ -139,20 +139,25 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({ onNaviga
   const loadData = async () => {
     setLoading(true);
     try {
-      const [s, a, c, sub, q] = await Promise.all([
+      const results = await Promise.allSettled([
         questionSetService.getSets(),
         assignmentService.getAssignments(),
         classService.getClasses(),
         submissionService.getAllSubmissions(),
         questionService.getQuestions()
       ]);
+      const s = results[0].status === 'fulfilled' ? results[0].value : [];
+      const a = results[1].status === 'fulfilled' ? results[1].value : [];
+      const c = results[2].status === 'fulfilled' ? results[2].value : [];
+      const sub = results[3].status === 'fulfilled' ? results[3].value : [];
+      const q = results[4].status === 'fulfilled' ? results[4].value : [];
       setSets(s);
       setAssignments(a);
       setClasses(c);
       setSubmissions(sub);
       setAllQuestions(q);
 
-      // Handle openSetId prop to instantly jump into wizard step 2 with selected exam set
+      // Handle openSetId prop ONLY when teacher explicitly clicked "Giao bài" on a specific exam set
       if (openSetId) {
         const targetSet = s.find(item => item.id === openSetId);
         if (targetSet) {
@@ -163,16 +168,9 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({ onNaviga
             questionSetId: targetSet.id,
             title: `Kiểm tra - ${targetSet.title}`,
             durationMinutes: targetSet.durationMinutes || 15,
-            classIds: initialClassId ? [initialClassId] : (c.length > 0 ? [c[0].id] : [])
+            classIds: initialClassId ? [initialClassId] : []
           }));
         }
-      } else if (s.length > 0 && !wizardData.questionSetId) {
-        setWizardData(prev => ({
-          ...prev,
-          questionSetId: s[0].id,
-          title: `Kiểm tra - ${s[0].title}`,
-          classIds: initialClassId ? [initialClassId] : (c.length > 0 ? [c[0].id] : [])
-        }));
       }
 
       if (initialClassId && !openSetId) {
@@ -1412,76 +1410,77 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({ onNaviga
               </div>
             </div>
 
-            {/* Details Tabs */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-2">
+            {/* Details Toolbar & Tabs — Separated cleanly into 2 rows so labels never wrap awkwardly */}
+            <div className="space-y-3 border-b border-amber-100 pb-3.5">
+              {/* Row 1: Action Toolbar */}
+              <div className="flex items-center justify-end gap-2 flex-wrap">
+                {/* Close Assignment Button in Modal */}
+                {(detailAssignment.status === 'ACTIVE' || detailAssignment.status === 'SCHEDULED') && canManageAssignment(detailAssignment) && (
+                  <button
+                    onClick={(e) => handleOpenCloseConfirm(detailAssignment, e)}
+                    className="px-3.5 py-1.5 bg-amber-50 text-amber-800 border border-amber-300 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap hover:bg-amber-100 cursor-pointer transition-colors"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                    <span>Đóng bài</span>
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setIsReminderModalOpen(true)}
+                  className="px-3.5 py-1.5 bg-amber-50 text-amber-800 border border-amber-300 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap hover:bg-amber-100 cursor-pointer transition-colors"
+                >
+                  <Bell className="w-3.5 h-3.5 shrink-0" />
+                  <span>Nhắc học sinh</span>
+                </button>
+
+                <button
+                  onClick={() => handleTogglePublishScore(detailAssignment)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                    detailAssignment.isScorePublished
+                      ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
+                      : 'bg-red-600 text-white shadow-xs hover:bg-red-700'
+                  }`}
+                >
+                  {detailAssignment.isScorePublished ? 'Thu hồi điểm' : 'Công bố điểm ngay'}
+                </button>
+
+                {/* Delete Assignment Button in Modal */}
+                {canManageAssignment(detailAssignment) && (
+                  <button
+                    onClick={(e) => handleOpenDeleteConfirm(detailAssignment, e)}
+                    className="px-3.5 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap hover:bg-red-100 cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                    <span>Xóa bài</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Row 2: Single-line Horizontal Scrollable Tab Bar */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 <button
                   onClick={() => setDetailActiveTab('students')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide transition-all ${
-                    detailActiveTab === 'students' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+                  className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    detailActiveTab === 'students' ? 'bg-red-600 text-white shadow-xs' : 'bg-slate-100/80 text-slate-600 hover:bg-amber-50 hover:text-red-700'
                   }`}
                 >
                   Danh sách học sinh ({detailSubmissions.length})
                 </button>
                 <button
                   onClick={() => setDetailActiveTab('questions')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide transition-all ${
-                    detailActiveTab === 'questions' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+                  className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    detailActiveTab === 'questions' ? 'bg-red-600 text-white shadow-xs' : 'bg-slate-100/80 text-slate-600 hover:bg-amber-50 hover:text-red-700'
                   }`}
                 >
                   Phân tích câu hỏi
                 </button>
                 <button
                   onClick={() => setDetailActiveTab('topics')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide transition-all ${
-                    detailActiveTab === 'topics' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+                  className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    detailActiveTab === 'topics' ? 'bg-red-600 text-white shadow-xs' : 'bg-slate-100/80 text-slate-600 hover:bg-amber-50 hover:text-red-700'
                   }`}
                 >
                   Chủ đề cần củng cố
-                </button>
-              </div>
-
-              {/* Action Toolbar */}
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Close Assignment Button in Modal */}
-                {(detailAssignment.status === 'ACTIVE' || detailAssignment.status === 'SCHEDULED') && canManageAssignment(detailAssignment) && (
-                  <button
-                    onClick={(e) => handleOpenCloseConfirm(detailAssignment, e)}
-                    className="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-300 rounded-full text-xs font-bold flex items-center gap-1 uppercase tracking-wide hover:bg-amber-100 cursor-pointer shadow-2xs"
-                  >
-                    <Lock className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Đóng bài</span>
-                  </button>
-                )}
-
-                {/* Delete Assignment Button in Modal */}
-                {canManageAssignment(detailAssignment) && (
-                  <button
-                    onClick={(e) => handleOpenDeleteConfirm(detailAssignment, e)}
-                    className="px-3 py-1 bg-red-50 text-red-700 border border-red-200 rounded-full text-xs font-bold flex items-center gap-1 uppercase tracking-wide hover:bg-red-100 cursor-pointer shadow-2xs"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-red-600" />
-                    <span>Xóa bài</span>
-                  </button>
-                )}
-
-                <button
-                  onClick={() => setIsReminderModalOpen(true)}
-                  className="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-300 rounded-full text-xs font-bold flex items-center gap-1 uppercase tracking-wide hover:bg-amber-100"
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span>Nhắc học sinh</span>
-                </button>
-
-                <button
-                  onClick={() => handleTogglePublishScore(detailAssignment)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide transition-all ${
-                    detailAssignment.isScorePublished
-                      ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                      : 'bg-cyan-600 text-white shadow-xs hover:bg-cyan-700'
-                  }`}
-                >
-                  {detailAssignment.isScorePublished ? 'Thu hồi điểm' : 'Công bố điểm ngay'}
                 </button>
               </div>
             </div>

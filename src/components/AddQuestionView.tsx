@@ -3,6 +3,7 @@ import { Save, Sparkles, ArrowLeft, Plus, Trash2, CheckCircle2, AlertCircle, Hel
 import { CHEMISTRY_10_CURRICULUM, CANONICAL_CHAPTER_NAMES, normalizeChapterId } from '../data/curriculum';
 import { questionService } from '../services/dbService';
 import { uploadImageToCloudinary } from '../services/cloudinaryService';
+import { countBlanksInText } from '../utils/answerFormatting';
 import { useAuth } from '../context/AuthContext';
 import { Question, QuestionType, CognitiveLevel } from '../types';
 
@@ -70,6 +71,18 @@ export const AddQuestionView: React.FC<AddQuestionViewProps> = ({
     typeof editQuestion?.correctAnswer === 'string' ? editQuestion.correctAnswer : ''
   );
 
+  const [fillBlankAnswers, setFillBlankAnswers] = useState<string[]>(() => {
+    if (editQuestion?.type === 'fill_in_blank') {
+      if (Array.isArray(editQuestion.correctAnswer)) {
+        return editQuestion.correctAnswer.map(v => String(v ?? ''));
+      }
+      if (typeof editQuestion.correctAnswer === 'string' && editQuestion.correctAnswer.trim()) {
+        return [editQuestion.correctAnswer];
+      }
+    }
+    return [''];
+  });
+
   const [explanation, setExplanation] = useState(editQuestion?.explanation || '');
   const [keywordsText, setKeywordsText] = useState(editQuestion?.keywords?.join(', ') || '');
   const [saving, setSaving] = useState(false);
@@ -115,6 +128,9 @@ export const AddQuestionView: React.FC<AddQuestionViewProps> = ({
         { id: 'd', text: optD || 'Phát biểu d' },
       ];
       correctAnswer = [tfA, tfB, tfC, tfD];
+    } else if (type === 'fill_in_blank') {
+      const cleaned = fillBlankAnswers.map(a => a.trim()).filter(Boolean);
+      correctAnswer = cleaned.length > 1 ? cleaned : (cleaned[0] || '');
     } else {
       correctAnswer = shortAnswerValue;
     }
@@ -368,6 +384,7 @@ export const AddQuestionView: React.FC<AddQuestionViewProps> = ({
               >
                 <option value="multiple_choice">Trắc nghiệm 4 lựa chọn (Chọn 1 đúng)</option>
                 <option value="true_false">Đúng / Sai 4 ý (Định dạng đề mới Bộ GD&ĐT)</option>
+                <option value="fill_in_blank">Điền khuyết (1 hoặc nhiều chỗ trống ___)</option>
                 <option value="short_answer">Trả lời ngắn (Điền số / công thức)</option>
                 <option value="calculation">Bài toán tính toán Hóa học</option>
                 <option value="equation_balance">Cân bằng phương trình Hóa học</option>
@@ -386,13 +403,43 @@ export const AddQuestionView: React.FC<AddQuestionViewProps> = ({
           </h2>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Nội dung câu hỏi <span className="text-red-500">*</span>
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700">
+                Nội dung câu hỏi <span className="text-red-500">*</span>
+              </label>
+              {type === 'fill_in_blank' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextContent = content ? `${content.trimEnd()} ___ ` : '___ ';
+                    setContent(nextContent);
+                    const blanksFound = Math.max(1, countBlanksInText(nextContent));
+                    setFillBlankAnswers(prev => {
+                      if (prev.length >= blanksFound) return prev;
+                      return [...prev, ...Array(blanksFound - prev.length).fill('')];
+                    });
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-red-800 text-[11px] font-bold cursor-pointer transition-colors"
+                >
+                  + Chèn chỗ trống (___)
+                </button>
+              )}
+            </div>
             <textarea
               rows={4}
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setContent(val);
+                if (type === 'fill_in_blank') {
+                  const blanksFound = Math.max(1, countBlanksInText(val));
+                  setFillBlankAnswers(prev => {
+                    if (prev.length === blanksFound) return prev;
+                    if (prev.length < blanksFound) return [...prev, ...Array(blanksFound - prev.length).fill('')];
+                    return prev;
+                  });
+                }
+              }}
               placeholder="Nhập nội dung đề bài (Hỗ trợ công thức hóa học: H2SO4, Fe2+, ΔrH°298, etc.)..."
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 font-medium leading-relaxed"
             />
@@ -588,6 +635,59 @@ export const AddQuestionView: React.FC<AddQuestionViewProps> = ({
                         SAI
                       </button>
                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {type === 'fill_in_blank' && (
+            <div className="space-y-3 p-4 rounded-2xl bg-amber-50/50 border border-amber-200">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <label className="block text-xs font-bold text-slate-800">
+                    Đáp án từng chỗ trống ({fillBlankAnswers.length} ô) <span className="text-red-500">*</span>
+                  </label>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Dùng dấu <code className="px-1 bg-white rounded border">___</code> trong đề bài. Có thể nhập nhiều đáp án chấp nhận cách nhau bởi dấu <code className="px-1 bg-white rounded border">|</code> (VD: <code>proton|p</code>).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFillBlankAnswers(prev => [...prev, ''])}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-xs font-bold text-red-700 cursor-pointer"
+                >
+                  + Thêm ô trống
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {fillBlankAnswers.map((ans, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="px-2.5 py-2 rounded-xl bg-red-600 text-white text-xs font-black shrink-0">
+                      Ô {idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      value={ans}
+                      onChange={(e) => {
+                        const next = [...fillBlankAnswers];
+                        next[idx] = e.target.value;
+                        setFillBlankAnswers(next);
+                      }}
+                      placeholder={`Đáp án chỗ trống #${idx + 1}...`}
+                      className="flex-1 p-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 font-mono"
+                    />
+                    {fillBlankAnswers.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setFillBlankAnswers(prev => prev.filter((_, i) => i !== idx))}
+                        className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 text-xs font-bold cursor-pointer"
+                        title="Xóa ô này"
+                      >
+                        ×
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

@@ -42,12 +42,12 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [subList, qList] = await Promise.all([
+        const results = await Promise.allSettled([
           user?.email ? submissionService.getSubmissionsByStudent(user.email) : Promise.resolve([]),
           questionService.getQuestions()
         ]);
-        setSubmissions(subList);
-        setQuestions(qList);
+        setSubmissions(results[0].status === 'fulfilled' ? results[0].value : []);
+        setQuestions(results[1].status === 'fulfilled' ? results[1].value : []);
       } catch (err) {
         console.error("Error loading history:", err);
       } finally {
@@ -79,7 +79,7 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in pb-12">
       {/* Header Banner */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white/95 backdrop-blur-md p-6 rounded-2xl border border-amber-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Lịch sử làm bài & Phân tích năng lực</h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -88,8 +88,8 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-cyan-50 border border-cyan-200 rounded-xl text-center">
-            <div className="text-[10px] text-cyan-800 font-bold uppercase tracking-wider">Tổng bài đã nộp</div>
+          <div className="p-3 bg-red-50 border border-amber-200 rounded-xl text-center">
+            <div className="text-[10px] text-red-800 font-bold uppercase tracking-wider">Tổng bài đã nộp</div>
             <div className="text-xl font-black text-slate-900">{submissions.length}</div>
           </div>
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
@@ -100,13 +100,13 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
       </div>
 
       {/* 4 Tabs Filter Toolbar */}
-      <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs flex items-center overflow-x-auto gap-1">
+      <div className="bg-white/95 backdrop-blur-md p-1.5 rounded-2xl border border-amber-200/80 shadow-xs flex items-center overflow-x-auto gap-1">
         <button
           onClick={() => setActiveTab('ALL')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
             activeTab === 'ALL'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'bg-red-700 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-amber-50 hover:text-slate-900'
           }`}
         >
           <BookOpen className="w-3.5 h-3.5" />
@@ -115,22 +115,22 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
 
         <button
           onClick={() => setActiveTab('ASSIGNMENTS')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
             activeTab === 'ASSIGNMENTS'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'bg-red-700 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-amber-50 hover:text-slate-900'
           }`}
         >
-          <Send className="w-3.5 h-3.5 text-cyan-400" />
+          <Send className="w-3.5 h-3.5 text-amber-400" />
           <span>Bài kiểm tra được giao ({assignmentCount})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('PRACTICE')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
             activeTab === 'PRACTICE'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'bg-red-700 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-amber-50 hover:text-slate-900'
           }`}
         >
           <Layers className="w-3.5 h-3.5 text-emerald-400" />
@@ -139,10 +139,10 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
 
         <button
           onClick={() => setActiveTab('COMPETENCY')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
             activeTab === 'COMPETENCY'
-              ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
-              : 'text-cyan-700 bg-cyan-50/70 hover:bg-cyan-100'
+              ? 'bg-gradient-to-r from-red-600 to-amber-600 text-white shadow-md shadow-red-600/20'
+              : 'text-red-700 bg-amber-50/80 hover:bg-amber-100'
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />

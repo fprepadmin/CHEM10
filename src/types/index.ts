@@ -20,11 +20,12 @@ export type QuestionType =
   | 'multiple_choice' // Dạng 1 – Trắc nghiệm 4 lựa chọn (1 đúng)
   | 'true_false'       // Dạng 2 – Đúng / Sai 4 ý a, b, c, d
   | 'short_answer'    // Dạng 3 – Trả lời ngắn (số, công thức, từ khóa)
-  | 'essay'           // Dạng 4 – Tự luận
-  | 'calculation'     // Dạng 5 – Bài toán tính toán
-  | 'equation_balance'// Dạng 6 – Cân bằng phương trình
-  | 'identification'  // Dạng 7 – Nhận biết chất
-  | 'experiment'      // Dạng 8 – Thí nghiệm / hiện tượng
+  | 'fill_in_blank'   // Dạng 4 – Điền khuyết (1 hoặc nhiều chỗ trống ___)
+  | 'essay'           // Dạng 5 – Tự luận
+  | 'calculation'     // Dạng 6 – Bài toán tính toán
+  | 'equation_balance'// Dạng 7 – Cân bằng phương trình
+  | 'identification'  // Dạng 8 – Nhận biết chất
+  | 'experiment'      // Dạng 9 – Thí nghiệm / hiện tượng
   | 'unknown';        // Dạng chưa xác định
 
 export interface QuestionOption {
